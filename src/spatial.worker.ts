@@ -7,7 +7,7 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
       /\.csv$/i.test(file.name)
     )
     let run = classify
-    if (import.meta.env.MODE === 'wasm') {
+    if (import.meta.env.MODE !== 'typescript') {
       try {
         const { initialize } = await import('./spatialWasm')
         run = await initialize()

@@ -28,6 +28,7 @@ pnpm preview --host 127.0.0.1 --port 4173 --strictPort
 | D3 Geo · SVG · 확대와 섬 이동 | `src/Atlas.tsx`, `src/MapDrawing.tsx` |
 | 월별 기록장과 지역별 수집장 | `src/Journal.tsx`, `src/Collection.tsx` |
 | Dexie · IndexedDB · Zod | `src/data.ts`, `src/domain.ts`, `src/Backup.tsx` |
+| 좌표 판정 · Rust + WASM | `src/spatial.worker.ts`, `src/spatialWasm.ts`, `rust/src/lib.rs`, `tests/wasm.test.mjs` |
 | 경계 가공과 회귀 테스트 | `geography/build.mjs`, `tests/atlas.test.mjs` |
 
 ## 지역 기록과 복구
@@ -44,7 +45,7 @@ pnpm preview --host 127.0.0.1 --port 4173 --strictPort
 
 1. [Web Worker](../src/spatial.worker.ts)에서 UTF-8 CSV와 GeoJSON을 읽습니다. 10 MiB와 10만 점을 상한으로 두고, 좌표 순서와 범위를 확인합니다. 경로는 파일에 실제로 있는 꼭짓점만 검사합니다. 두 점 사이에서 들른 곳을 추정하지 않습니다.
 2. [경계 가공 과정](../geography/prepare.mjs)에서 그리기용 지도를 단순화합니다. 좌표 판정용 경계는 꼭짓점을 단순화하지 않고 위·경도 소수점 아홉 자리 단위의 TopoJSON으로 인코딩합니다. 한국 시도와 일본 도도부현 63곳의 경계 상자를 미리 계산해 후보 지역의 파일만 요청합니다. 서버는 요청한 광역 지역을 알 수 있습니다. 파일 내용과 원본 좌표는 전송하지 않습니다.
-3. [공간 검색](../src/spatial.ts)은 동일한 점을 한 번만 계산합니다. Flatbush의 R-tree로 후보 다각형을 찾고, 내부의 빈 영역을 포함해 점이 속하는지 판정합니다. 경계선·중첩, 지도 밖, 잘못된 좌표, 불러오지 못한 경계를 따로 집계합니다. 예를 들어 두 광역 지역 중 하나의 파일을 받지 못하면 나머지 한 곳에 임의로 배정하지 않습니다.
+3. [Rust로 구현한 공간 검색](../rust/src/lib.rs)은 동일한 점을 한 번만 계산합니다. rstar의 R-tree로 후보 다각형을 찾고, 내부의 빈 영역까지 고려해 점이 속하는지 판정합니다. 경계선·중첩, 지도 밖, 잘못된 좌표, 불러오지 못한 경계를 따로 집계합니다. 예를 들어 두 광역 지역 중 하나의 파일을 받지 못하면 나머지 한 곳에 임의로 배정하지 않습니다.
 4. [저장 처리](../src/locations.ts)는 선택한 지역 ID와 기록 유형, 날짜를 이용합니다. IndexedDB 트랜잭션 안에서 중복을 다시 검사해 서로 다른 탭에서 같은 기록을 동시에 가져와도 한 건만 남깁니다. 실행 취소는 방금 추가한 기록에만 적용됩니다.
 
 ### 기존 TypeScript 단독 측정
@@ -65,7 +66,9 @@ pnpm preview --host 127.0.0.1 --port 4173 --strictPort
 
 ### 좌표 처리 엔진 선택
 
-기본 빌드(`pnpm build`)는 TypeScript를 사용합니다. `pnpm build:wasm`은 같은 Worker에서 중복 제거와 행정구역 판정을 Rust로 실행합니다. 모듈을 불러오거나 초기화하지 못하면 기존 TypeScript로 처리합니다. 두 빌드 모두 입력 파일과 기록을 기기 안에서 처리합니다.
+개발 서버(`pnpm dev`)와 기본 빌드(`pnpm build`)에서는 [Web Worker](../src/spatial.worker.ts)가 Rust + WebAssembly로 중복 제거와 행정구역 판정을 실행합니다. 모듈 로딩이나 초기화에 실패하면 [기존 TypeScript 구현](../src/spatial.ts)으로 자동 전환합니다. `pnpm build:ts`로 TypeScript 단독 빌드를 만들 수 있습니다. 두 방식 모두 입력 파일과 기록을 기기 안에서 처리합니다.
+
+저장소의 `rust/pkg`에 브라우저용 모듈이 포함되어 있어 Vercel은 `pnpm build`만 실행합니다. Rust 소스를 수정하면 [모듈 재생성 절차](benchmarks/README.md#재현)에 따라 `pnpm wasm:build`를 실행하고 `rust/pkg`의 변경 사항도 함께 반영하세요.
 
 [같은 입력으로 두 엔진을 비교한 결과와 재현 방법](benchmarks/README.md)에서 Chrome의 10만 점 처리 시간은 수도권에서 25.6%, 도쿄에서 24.0% 줄었습니다. 도쿄 1천 점은 6.9ms 늘었습니다. 위의 TypeScript 단독 측정은 실행 횟수와 측정 구간이 달라 두 엔진의 비교에는 사용하지 않았습니다.
 

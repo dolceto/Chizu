@@ -1,6 +1,6 @@
 # Chizu 좌표 판정 성능 비교
 
-Apple M5의 Chrome에서 10만 점을 처리할 때 Rust + WebAssembly(WASM)가 수도권에서 **57.95ms**, 도쿄에서 **113.70ms**를 절약했습니다. 도쿄 1천 점에서는 6.90ms 더 걸렸습니다. 대량으로 여행 경로를 가져올 때는 WASM 빌드를 권합니다. 기본 빌드는 TypeScript를 유지합니다.
+Apple M5의 Chrome에서 10만 점을 처리할 때 Rust + WebAssembly(WASM)가 수도권에서 **57.95ms**, 도쿄에서 **113.70ms**를 절약했습니다. 도쿄 1천 점에서는 6.90ms 더 걸렸습니다. Chizu는 기본적으로 WASM으로 좌표를 판정하고, 모듈을 불러오거나 초기화하지 못하면 TypeScript로 자동 전환합니다.
 
 ## Chrome에서 파일 한 개를 처리하는 시간
 
@@ -50,7 +50,7 @@ Node.js 26.4.0에서 같은 입력과 순서로 측정한 중앙값입니다. �
 
 - [기존 TypeScript](../../src/spatial.ts)는 문자열 키로 좌표를 묶고 Flatbush와 point-in-polygon-hao로 지역을 찾습니다.
 - [Rust](../../rust/src/lib.rs)는 좌표의 비트 패턴으로 중복을 묶고 [rstar](https://docs.rs/rstar/latest/rstar/struct.RTree.html)로 후보 다각형을 좁힌 뒤 [robust의 orient2d](https://docs.rs/robust/latest/robust/fn.orient2d.html)로 경계선과 교차 방향을 판정합니다. [연결 코드](../../src/spatialWasm.ts)는 좌표를 한 번에 보내고 경계도 파일별로 묶어 전달합니다. 결과에는 자료 구조, 공간 인덱스와 언어 간 변환 비용의 차이도 반영됩니다.
-- WASM 모듈은 52,162바이트입니다. Worker와 연결 코드까지 더한 빌드 간 차이는 압축 전 57,195바이트입니다. 기본 빌드에는 WASM이 없습니다.
+- WASM 모듈은 52,162바이트입니다. Worker와 연결 코드까지 더한 빌드 간 차이는 압축 전 57,195바이트입니다. 비교용 TypeScript 단독 빌드에는 WASM이 없습니다.
 - [대조 테스트](../../tests/wasm.test.mjs)는 한국·일본 2,154개 지역에서 내부 점, 꼭짓점과 경도 ±0.0000000001도 지점까지 8,616개 표본을 검사합니다. 두 CSV의 20만 점도 해당 경계를 합친 인덱스에서 점마다 대조했습니다. 지역 ID와 판정 상태가 모두 일치했습니다. 경계선, 구멍, 겹침, 누락된 경계, 중복 좌표와 진행률도 검사합니다. 이는 두 구현의 일치 여부를 검증합니다. 실제 GPS 오차는 측정하지 않았습니다.
 - 측정 도중 엔진이 바뀌거나 누락 파일, 잘못된 좌표, 집계 결과 불일치가 있으면 중단합니다. 별도로 WASM 파일을 제외한 빌드에서 TypeScript가 수도권 10만 점을 동일하게 처리했습니다. 온라인에서 [예제 CSV](../../public/sample.csv)를 한 번 읽은 후 오프라인에서도 WASM이 6점 중 5점을 4곳에 배정했습니다. 처음 보는 지역에는 해당 경계 파일이 필요합니다.
 
@@ -67,7 +67,7 @@ export AGENT_BROWSER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/M
 pnpm benchmark:browser
 ```
 
-위 비교 명령은 예열 후 측정한 표를 재현합니다. 첫 실행 보조 측정은 별도로 진행했습니다. JSON만 저장하려면 지도 생성 후 `node tests/compare-spatial.mjs > node-run.json`과 `node tests/compare-browser.mjs > chrome-run.json`을 차례로 실행하세요. 앱은 `pnpm build:wasm` 또는 `pnpm build`로 빌드한 뒤 `pnpm preview`로 실행합니다.
+위 비교 명령은 예열 후 측정한 표를 재현합니다. 첫 실행 보조 측정은 별도로 진행했습니다. JSON만 저장하려면 지도 생성 후 `node tests/compare-spatial.mjs > node-run.json`과 `node tests/compare-browser.mjs > chrome-run.json`을 차례로 실행하세요. 기본 WASM 빌드는 `pnpm build`, 비교용 TypeScript 단독 빌드는 `pnpm build:ts`로 만듭니다. 빌드한 앱은 `pnpm preview`로 실행합니다.
 
 Rust 코드를 수정한 경우 아래 순서로 모듈을 다시 생성합니다. 측정에 사용한 rustc는 1.100.1입니다. `wasm-bindgen-cli` 버전은 [Cargo.toml](../../rust/Cargo.toml)과 일치해야 합니다.
 

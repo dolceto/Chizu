@@ -26,6 +26,19 @@ Open **More**, choose **Import coordinates** and select a CSV or GeoJSON file. C
 
 [Try the sample CSV](https://chizu-gilt.vercel.app/sample.csv). Each file can contain up to 100,000 points and 10 MiB of data. Chizu processes the file in your browser without uploading or storing the original coordinates.
 
+### How long does it take to process 100,000 points?
+
+Chizu uses **Rust + WebAssembly (WASM)** in your browser to group duplicate coordinates and identify the area each point falls in. It automatically switches to TypeScript if WASM fails to load or initialize.
+
+| CSV with 100,000 points | Previous TypeScript engine | Rust + WASM | Time saved |
+|---|---:|---:|---:|
+| Greater Seoul | 226.10 ms | 168.15 ms | **25.6%** |
+| Greater Tokyo | 474.15 ms | 360.45 ms | **24.0%** |
+
+We tested synthetic CSV files locally in Chrome 159 on an Apple M5. Each time is the median of eight runs after two warm-ups per engine. Timing covers file reading through grouping by area and excludes rendering and saving. With 1,000 points around Tokyo, WASM took 6.90 ms longer.
+
+[Results by file size and reproduction steps (Korean)](docs/benchmarks/README.md) · [Raw Chrome measurements](docs/benchmarks/chrome.json)
+
 ## Where did we have those noodles?
 
 Search for “noodles” in your **Journal**. Chizu checks titles, notes, place names and addresses. Show your results on the map to highlight just the places that match.

@@ -20,7 +20,7 @@ const browser = async (...args) => {
 
 async function workers() {
   const scripts = {}
-  for (const mode of ['production', 'wasm']) {
+  for (const [engine, mode] of Object.entries({ typescript: 'typescript', wasm: 'production' })) {
     await build({
       mode,
       logLevel: 'error',
@@ -31,7 +31,7 @@ async function workers() {
       (n) => n.startsWith('spatial.worker-') && n.endsWith('.js') && n !== scripts.typescript
     )
     if (!filename) throw new Error('Worker build failed: ' + mode)
-    scripts[mode === 'wasm' ? 'wasm' : 'typescript'] = filename
+    scripts[engine] = filename
   }
   // Use the production workers on one origin, without the UI or a service worker.
   await writeFile(join(dir, 'index.html'), '<!doctype html><title>Chizu benchmark</title>')
