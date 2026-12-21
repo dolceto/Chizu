@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { test, after } from 'node:test'
+import { test, beforeEach, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { boundaryVersion } from '../src/boundaries.ts'
 import { readFileSync } from 'node:fs'
@@ -11,6 +11,7 @@ import { db, removeVisits } from '../src/data.ts'
 
 const dir = 'public/lookup/' + boundaryVersion + '/'
 const load = (key) => decodeShapes(JSON.parse(readFileSync(dir + key + '.json', 'utf8')))
+beforeEach(() => db.visits.clear())
 after(() => db.delete())
 test('Language switching keeps IDs, mixed script search, options and user choices stable', () => {
   assert.equal(chooseLanguage(null, ['fr', 'ja-JP', 'en']), 'ja')
@@ -131,6 +132,21 @@ test('Conflicting jurisdictions across two files are never assigned, even with a
     assert.equal(result.unavailable, missing ? 1 : 0)
     assert.equal(result.matches.length, 0)
   }
+})
+test('Quick saves are unique by place, kind and date and can be undone individually', async () => {
+  const ids = ['KR-11020']
+  const previous = await saveLocations(ids, 'visit', null)
+  const same = () => saveLocations(ids, 'live', null)
+  const fresh = (await Promise.all([same(), same()])).flat()
+  assert.equal(fresh.length, 1)
+  assert.equal(fresh[0].batchId, undefined)
+  const dated = await saveLocations(ids, 'live', '2024-02-29')
+  assert.equal(dated.length, 1)
+  await removeVisits(fresh)
+  assert.deepEqual(
+    (await db.visits.toArray()).map((v) => v.id).sort(),
+    [previous[0].id, dated[0].id].sort()
+  )
 })
 test('Concurrent imports do not duplicate visits or store coordinates. Undo preserves existing entries.', async () => {
   const original = await saveLocations(['KR-11020'], 'visit', null)

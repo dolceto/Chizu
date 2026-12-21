@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>치즈 아틀라스 디자인 가이드 · Chizu</title>
+  <style>
+    :root {
+      --ink: #372411;
+      --muted: #765e47;
+      --paper: #fffdf8;
+      --cream: #fffaef;
+      --cheddar: #ffc32b;
+      --visit: #ffe07a;
+      --stay: #f7941d;
+      --live: #85c6ad;
+      --focus: #98510b;
+      --pass: repeating-linear-gradient(135deg, #fff9ed 0 3px, #83663b 3px 4px);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font:
+        16px/1.55 'Pretendard Variable',
+        -apple-system,
+        sans-serif;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
+    }
+    main {
+      margin: auto;
+      max-width: 780px;
+      padding: clamp(30px, 7vw, 72px) 20px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 23px;
+      font-weight: 850;
+    }
+    svg {
+      width: 31px;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 38px);
+      line-height: 1.25;
+      letter-spacing: -0.035em;
+      font-weight: 820;
+      margin: 28px 0 12px;
+    }
+    h2,
+    legend {
+      font-size: 21px;
+      font-weight: 770;
+      line-height: 1.3;
+      margin: 0 0 14px;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+    }
+    fieldset,
+    section {
+      border: none;
+      border-top: 1px solid #e8d8be;
+      margin: 32px 0 0;
+      padding: 24px 0 0;
+    }
+    fieldset {
+      padding: 0;
+      border: none;
+    }
+    legend {
+      padding: 0;
+    }
+    ul,
+    .types {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      font-weight: 650;
+    }
+    li:before {
+      content: '';
+      display: block;
+      height: 68px;
+      border-radius: 14px;
+      background: var(--tone);
+      box-shadow: inset 0 0 0 1px #37241128;
+      margin-bottom: 8px;
+    }
+    code {
+      display: block;
+      font:
+        13px/1.6 ui-monospace,
+        monospace;
+      color: var(--muted);
+    }
+    label {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 650;
+      cursor: pointer;
+      border-radius: 14px;
+      border: 1px solid #b28955;
+      background: var(--paper);
+    }
+    label:has(:checked) {
+      background: var(--tone);
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+    label:has(:focus-visible) {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    input {
+      position: absolute;
+      opacity: 0;
+    }
+    label span {
+      background: inherit;
+      border-radius: 10px;
+      padding: 0 6px;
+    }
+    label:last-child span {
+      background: var(--paper);
+    }
+    figure {
+      margin: 14px 0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--paper);
+      padding: 22px;
+      border-radius: 20px;
+      border: 1px solid #e8d8be;
+    }
+    figure:before {
+      content: '';
+      width: 56px;
+      height: 56px;
+      flex: none;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      background: var(--tone);
+    }
+    b {
+      font-size: 18px;
+    }
+    @media (max-width: 520px) {
+      ul {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 50" fill="none">
+        <path
+          fill="#FFC32B"
+          stroke="#372411"
+          stroke-width="2.7"
+          d="M22 48C18 45 2.5 32.9 2.5 20.8a19.5 19.5 0 0 1 39 0C41.5 32.9 26 45 22 48Z"
+        />
+        <path
+          fill="#F69A13"
+          d="M36 13c5 13-6.4 26-14 33 11.1-8.8 18.3-17.3 18.2-25.4A17 17 0 0 0 36 9Z"
+        />
+        <path
+          stroke="#FFF1A8"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          d="M9 14c1.7-4 7.5-7.5 12-7.5"
+        />
+        <g fill="#B5550C">
+          <circle cx="16" cy="17" r="5" />
+          <circle cx="28.5" cy="23" r="4" />
+          <circle cx="19" cy="31" r="3" />
+          <circle cx="27" cy="11" r="2.1" />
+        </g>
+        <g fill="#FFE993">
+          <circle cx="16" cy="18.3" r="4.15" />
+          <circle cx="28.5" cy="24.1" r="3.3" />
+          <circle cx="19" cy="32" r="2.45" />
+          <circle cx="27" cy="11.6" r="1.66" />
+        </g>
+      </svg>
+      Chizu
+    </header>
+    <h1>치즈 아틀라스</h1>
+    <p>
+      크림색 지도 위에 여행한 곳과 살았던 곳을 표시합니다. 지명은 짙은 갈색으로 쓰고, 지금 할 수 있는
+      가장 중요한 행동은 체더색으로 표시합니다.
+    </p>
+    <section>
+      <h2>기본 색상</h2>
+      <ul>
+        <li style="--tone: var(--cream)">바탕<code>#FFFAEF</code></li>
+        <li style="--tone: var(--paper)">종이<code>#FFFDF8</code></li>
+        <li style="--tone: var(--ink)">글자<code>#372411</code></li>
+        <li style="--tone: var(--cheddar)">주요 행동<code>#FFC32B</code></li>
+      </ul>
+    </section>
+    <fieldset>
+      <legend>방문 유형을 골라 보세요</legend>
+      <div class="types">
+        <label style="--tone: var(--visit)"
+          ><input type="radio" name="kind" value="visit" /><span>방문</span></label
+        >
+        <label style="--tone: var(--stay)"
+          ><input type="radio" name="kind" value="stay" /><span>숙박</span></label
+        >
+        <label style="--tone: var(--live)"
+          ><input type="radio" name="kind" value="live" checked /><span>거주</span></label
+        >
+        <label style="--tone: var(--pass)"
+          ><input type="radio" name="kind" value="pass" /><span>통과</span></label
+        >
+      </div>
+      <figure aria-live="polite">
+        <figcaption><b></b><code></code></figcaption>
+      </figure>
+      <p>
+        여러 기록이 있으면 거주, 숙박, 방문, 통과 순으로 표시합니다. 통과만 한 지역은 다녀온 곳 수에
+        포함하지 않습니다.
+      </p>
+    </fieldset>
+    <section>
+      <h2>글자와 조작 영역</h2>
+      <p>
+        제목은 화면에 맞춰 28~38px, 본문은 16px, 선택 메뉴는 15px을 사용합니다. 주요 버튼 높이는 48px
+        이상이며 키보드로 이동하면 갈색 테두리가 나타납니다.
+      </p>
+    </section>
+  </main>
+  <script>
+    const samples = {
+      visit: '방문 · 버터색과 점',
+      stay: '숙박 · 주황색과 달',
+      live: '거주 · 민트색과 집',
+      pass: '통과 · 사선 무늬',
+    }
+    const sample = document.querySelector('figure')
+    function showExample() {
+      const value = document.querySelector(':checked').value
+      sample.style.setProperty('--tone', 'var(--' + value + ')')
+      sample.querySelector('b').textContent = samples[value]
+      sample.querySelector('code').textContent = '--' + value
+    }
+    document.querySelector('fieldset').addEventListener('change', showExample)
+    showExample()
+  </script>
+</html>

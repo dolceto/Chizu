@@ -285,9 +285,9 @@ export function Backup({
           </summary>
           <p>
             {t(
-              '통과만 한 지역은 방문 수에 포함하지 않습니다. 여러 기록이 있으면 숙박, 방문, 통과 순으로 표시합니다.',
-              '通過だけの地域は訪問数に含めません。宿泊、訪問、通過の順で表示します。',
-              'Passes do not count as visits. Stays take priority over visits, then passes.'
+              '통과만 한 지역은 방문 수에 포함하지 않습니다. 여러 기록이 있으면 거주, 숙박, 방문, 통과 순으로 표시합니다.',
+              '通過だけの地域は訪問数に含めません。居住、宿泊、訪問、通過の順で表示します。',
+              'Passes do not count as visits. Places you lived in take priority, followed by stays, visits and passes.'
             )}
           </p>
           <p>

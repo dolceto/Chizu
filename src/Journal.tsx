@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { ChevronDown, ChevronRight, Map, PenLine, Search, X } from 'lucide-react'
+import { Choice } from './Controls'
+import { ChevronRight, Map, PenLine, Search, X } from 'lucide-react'
 import {
   categories,
   categoryLabel,
@@ -133,51 +134,30 @@ function SearchFilters({ visits, filters, onFilters }: Pick<Props, 'visits' | 'f
         )}
       </div>
       <div className={styles.filters}>
-        <label>
-          <select
-            aria-label={t('기간', '期間', 'Month')}
-            value={filters.month}
-            onChange={(e) => onFilters({ ...filters, month: e.target.value })}
-          >
-            <option value="">{t('전체 기간', '全期間', 'All dates')}</option>
-            {months.map((month) => (
-              <option value={month} key={month}>
-                {monthName(month)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </label>
-        <label>
-          <select
-            aria-label={t('분류', 'カテゴリー', 'Category')}
-            value={filters.category}
-            onChange={(e) => onFilters({ ...filters, category: e.target.value })}
-          >
-            <option value="">{t('전체 분류', '全カテゴリー', 'All categories')}</option>
-            {categories.map((category) => (
-              <option value={category} key={category}>
-                {categoryLabel(category)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </label>
-        <label>
-          <select
-            aria-label={t('방문 유형', '訪問の種類', 'Visit type')}
-            value={filters.kind}
-            onChange={(e) => onFilters({ ...filters, kind: e.target.value as Filters['kind'] })}
-          >
-            <option value="">{t('전체 유형', '全種類', 'All types')}</option>
-            {Object.entries(visitLabels).map(([key, label]) => (
-              <option value={key} key={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </label>
+        <Choice
+          label={t('기간', '期間', 'Month')}
+          value={filters.month}
+          onChange={(month) => onFilters({ ...filters, month })}
+          options={[
+            ['', t('전체 기간', '全期間', 'All dates')],
+            ...months.map((month): [string, string] => [month, monthName(month)]),
+          ]}
+        />
+        <Choice
+          label={t('분류', 'カテゴリー', 'Category')}
+          value={filters.category}
+          onChange={(category) => onFilters({ ...filters, category })}
+          options={[
+            ['', t('전체 분류', '全カテゴリー', 'All categories')],
+            ...categories.map((category): [string, string] => [category, categoryLabel(category)]),
+          ]}
+        />
+        <Choice
+          label={t('방문 유형', '訪問の種類', 'Visit type')}
+          value={filters.kind}
+          onChange={(kind) => onFilters({ ...filters, kind: kind as Filters['kind'] })}
+          options={[['', t('전체 유형', '全種類', 'All types')], ...Object.entries(visitLabels)]}
+        />
       </div>
     </div>
   )

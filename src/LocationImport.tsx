@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Download, FileUp, Search, ShieldCheck, X } from 'lucide-react'
-import { byId, dateText, searchRegions, today, visitLabels, type Kind, type Visit } from './domain'
+import { Download, FileUp, Search, ShieldCheck, X } from 'lucide-react'
+import { byId, searchRegions, today, type Kind, type Visit } from './domain'
 import { entryCount, language, placeCount, t } from './i18n'
 import { analyzeLocations, saveLocations, type ScanResult } from './locations'
-import { Heading, KindMark } from './RecordForms'
+import { Heading } from './RecordForms'
+import { DateField, KindChooser } from './Controls'
 import s from './LocationImport.module.css'
 
 type Props = { back: () => void; all: Visit[]; onSaved: (visits: Visit[]) => void }
@@ -136,68 +137,6 @@ function Summary({ result }: { result: ScanResult }) {
         </p>
       )}
     </div>
-  )
-}
-
-function Options({
-  kind,
-  date,
-  setKind,
-  setDate,
-}: {
-  kind: Kind
-  date: string | null
-  setKind: (value: Kind) => void
-  setDate: (value: string | null) => void
-}) {
-  const invalid = date !== null && (!date || date > today())
-  return (
-    <>
-      <fieldset>
-        <legend>{t('방문 유형', '訪問の種類', 'Visit type')}</legend>
-        <div className={s.kinds}>
-          {(Object.keys(visitLabels) as Kind[]).map((key) => (
-            <button key={key} aria-pressed={key === kind} onClick={() => setKind(key)}>
-              <KindMark kind={key} />
-              {visitLabels[key]}
-              {key === kind && <Check size={15} aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <div>
-        <label htmlFor="import-date">
-          {t('날짜', '日付', 'Date')} <small>{t('오늘까지', '今日まで', 'Up to today')}</small>
-        </label>
-        <div className={s.date}>
-          <input
-            id="import-date"
-            type={date === null ? 'text' : 'date'}
-            placeholder={date === null ? t('연도. 월. 일.', '年 / 月 / 日', 'YYYY-MM-DD') : undefined}
-            max={date === null ? undefined : today()}
-            disabled={date === null}
-            value={date ?? ''}
-            required={date !== null}
-            aria-invalid={invalid}
-            aria-describedby={invalid ? 'import-date-error' : undefined}
-            onChange={(e) => setDate(e.target.value)}
-          />
-          <button aria-pressed={date === null} onClick={() => setDate(date === null ? today() : null)}>
-            {date === null && <Check size={16} aria-hidden="true" />}
-            {dateText(null)}
-          </button>
-        </div>
-        {invalid && (
-          <p role="alert" id="import-date-error">
-            {t(
-              '오늘까지의 날짜를 고르거나 ‘날짜 모름’을 눌러 주세요.',
-              '今日以前の日付か「日付不明」を選んでください。',
-              'Choose today or an earlier date, or select “Unknown date”.'
-            )}
-          </p>
-        )}
-      </div>
-    </>
   )
 }
 
@@ -340,14 +279,16 @@ function Preview({ result, all, onSaved, back }: Props & { result: ScanResult })
         <Summary result={result} />
         {!!result.matches.length && (
           <fieldset className={s.options} disabled={busy}>
-            <Options
-              kind={kind}
-              date={date}
-              setKind={(v) => {
+            <KindChooser
+              value={kind}
+              onChange={(v) => {
                 setKind(v)
                 setError('')
               }}
-              setDate={(v) => {
+            />
+            <DateField
+              value={date}
+              onChange={(v) => {
                 setDate(v)
                 setError('')
               }}

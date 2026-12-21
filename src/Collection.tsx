@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Moon, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, House, Moon, Search, SearchX, X } from 'lucide-react'
 import { countries, searchRegions, visitLabels, type Country, type Region, type Summary } from './domain'
 import { entryCount, language, placeCount, t } from './i18n'
 import styles from './Collection.module.css'
@@ -17,6 +17,7 @@ type Status = 'all' | keyof typeof visitLabels | 'none'
 
 function Sign({ status }: { status: Status }) {
   if (status === 'all') return null
+  if (status === 'live') return <House size={17} strokeWidth={2.5} aria-hidden="true" />
   if (status === 'stay') return <Moon size={16} fill="currentColor" aria-hidden="true" />
   return <span data-mark={status} aria-hidden="true" />
 }
@@ -43,7 +44,10 @@ function Board({ regions, parent, summary, onSelect, onBack, country }: Props) {
     ? t('지도에서 보기', '地図で見る', 'Show on map')
     : t('하위 지역 보기', '地域の一覧を見る', 'Explore areas')
   const statusOf = (r: Region) => summary.get(r.id)?.kind ?? 'none'
-  const visits = regions.filter((r) => statusOf(r) === 'visit' || statusOf(r) === 'stay').length
+  const visits = regions.filter((r) => {
+    const kind = statusOf(r)
+    return kind !== 'none' && kind !== 'pass'
+  }).length
   const compact =
     country === 'KR' && language === 'ko' && regions.every((r) => !parent || r.name.length <= 4)
   const shown = searchRegions(
@@ -99,12 +103,15 @@ function Board({ regions, parent, summary, onSelect, onBack, country }: Props) {
             const count =
               key === 'all' ? regions.length : regions.filter((r) => statusOf(r) === key).length
             return (
-              <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              <button
+                key={key}
+                data-kind={key}
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+              >
+                <Sign status={key} />
                 {labels[key]}
-                <span>
-                  <Sign status={key} />
-                  {count}
-                </span>
+                <span>{count}</span>
               </button>
             )
           })}
@@ -182,6 +189,7 @@ function Board({ regions, parent, summary, onSelect, onBack, country }: Props) {
         </div>
         {!shown.length && (
           <div className={styles.blank} role="status">
+            <SearchX size={32} aria-hidden="true" />
             <p>
               {t(
                 '이 조건에 맞는 지역이 없어요.',
@@ -202,9 +210,9 @@ function Board({ regions, parent, summary, onSelect, onBack, country }: Props) {
         )}
         <p className={styles.note}>
           {t(
-            '숙박, 방문, 통과 순으로 한 칸에 한 유형만 표시합니다. 통과만 한 곳은 다녀온 지역 수에서 제외합니다.',
-            '各地域には宿泊、訪問、通過の順で、優先度が最も高い種類だけを表示します。通過しただけの地域は訪問数に含めません。',
-            'Each place shows one type. Overnight stays take priority over visits, then passes. Passing through alone doesn’t count toward your progress.'
+            '거주, 숙박, 방문, 통과 순으로 한 칸에 한 유형만 표시합니다. 통과만 한 곳은 다녀온 지역 수에서 제외합니다.',
+            '各地域には居住、宿泊、訪問、通過の順で、優先度が最も高い種類だけを表示します。通過しただけの地域は訪問数に含めません。',
+            'Places you lived in take priority, followed by stays, visits and passes. Passing through alone doesn’t count toward your progress.'
           )}
         </p>
       </div>

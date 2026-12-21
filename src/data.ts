@@ -37,11 +37,12 @@ const uid = z
   .min(1)
   .max(100)
   .regex(/^[a-zA-Z0-9_-]+$/)
+const visitKind = z.enum(['visit', 'stay', 'live', 'pass'])
 const recordSchema = z
   .object({
     id: uid,
     regionId: z.string().max(96),
-    kind: z.enum(['stay', 'visit', 'pass']),
+    kind: visitKind,
     date: z.iso.date().nullable(),
     title: z.string().max(100),
     memo: z.string().max(10000),
@@ -198,7 +199,7 @@ const legacyRow = z.object({
   country: z.enum(['japan', 'korea']).default('korea'),
   sido: z.string(),
   sigungu: z.string(),
-  visitType: z.enum(['stay', 'visit', 'pass']).default('visit'),
+  visitType: visitKind.default('visit'),
   visitedAt: z.string(),
   title: z.string(),
   memo: z.string().optional(),

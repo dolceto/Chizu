@@ -24,18 +24,24 @@ import {
   today,
   visitLabels,
   type Country,
-  type Kind,
   type Region,
   type Summary,
   type Visit,
 } from './domain'
 import { makeVisits, removeVisits, saveVisits, storageError, type Draft } from './data'
+import { Choice, KindChooser, DateField, KindMark } from './Controls'
+import controls from './Controls.module.css'
 import s from './Forms.module.css'
 
-export function KindMark({ kind }: { kind: Kind | 'empty' }) {
-  return <span className={'mark ' + kind} aria-hidden="true" />
-}
-export function Modal({ children, close }: { children: ReactNode; close: () => void }) {
+export function Modal({
+  children,
+  close,
+  alert = false,
+}: {
+  children: ReactNode
+  close: () => void
+  alert?: boolean
+}) {
   const [lastFocus] = useState(() => document.activeElement)
   return (
     <Dialog.Root
@@ -45,13 +51,17 @@ export function Modal({ children, close }: { children: ReactNode; close: () => v
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className={s.overlay} />
+        <Dialog.Overlay className={alert ? controls.dim : s.overlay} />
         <Dialog.Content
-          className={s.modal}
+          className={alert ? controls.calendar : s.modal}
+          role={alert ? 'alertdialog' : 'dialog'}
           aria-describedby={undefined}
           onCloseAutoFocus={(e) => {
             e.preventDefault()
-            if (lastFocus instanceof HTMLElement && lastFocus.isConnected)
+            if (
+              (lastFocus instanceof HTMLElement || lastFocus instanceof SVGElement) &&
+              lastFocus.isConnected
+            )
               lastFocus.focus({ preventScroll: true })
           }}
         >
@@ -59,6 +69,23 @@ export function Modal({ children, close }: { children: ReactNode; close: () => v
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+export function Discard({ cancel, confirm }: { cancel: () => void; confirm: () => void }) {
+  return (
+    <Modal alert close={cancel}>
+      <Dialog.Title className={controls.question}>
+        {t('작성 중인 내용을 버릴까요?', '編集中の内容を破棄しますか？', 'Discard your changes?')}
+      </Dialog.Title>
+      <div className={controls.shortcuts}>
+        <button className="lineButton" onClick={cancel}>
+          {t('계속 작성', '編集に戻る', 'Keep editing')}
+        </button>
+        <button className="danger" onClick={confirm}>
+          {t('버리기', '破棄する', 'Discard')}
+        </button>
+      </div>
+    </Modal>
   )
 }
 export function Heading({ title, back }: { title: string; back?: () => void }) {
@@ -228,6 +255,8 @@ export function Editor({
   items,
   allVisits,
   original,
+  initial,
+  focusMemo,
   onChangeRegion,
   onSave,
   back,
@@ -238,6 +267,8 @@ export function Editor({
   items: Region[]
   allVisits: Visit[]
   original?: Visit
+  initial?: Pick<Visit, 'kind' | 'date'>
+  focusMemo: boolean
   onChangeRegion: () => void
   onSave: (v: Visit[]) => void
   back?: () => void
@@ -248,15 +279,14 @@ export function Editor({
     category: original?.category ?? '',
     address: original?.address ?? '',
     memo: original?.memo ?? '',
-    kind: original?.kind ?? 'visit',
-    date: original ? original.date : batch ? null : today(),
+    kind: original?.kind ?? initial?.kind ?? 'visit',
+    date: original ? original.date : initial ? initial.date : batch ? null : today(),
   }))
   const [allowed, setAllowed] = useState<string[]>([])
-  const [expanded, setExpanded] = useState(!!(form.category || form.memo || form.address))
+  const [expanded, setExpanded] = useState(!!(focusMemo || form.category || form.memo || form.address))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [old, setOld] = useState<Visit>()
-  const dateInput = useRef<HTMLInputElement>(null)
   const candidates = new Set(items.map((r) => r.id))
   const duplicates = allVisits.filter(
     (v) =>
@@ -277,22 +307,9 @@ export function Editor({
   }
   async function submit() {
     if (saving || !ids.length) return
-    const date = form.date === null ? null : (dateInput.current?.value ?? '')
-    if (date !== null && (!date || date > today())) {
-      setForm((f) => ({ ...f, date }))
-      setError(
-        t(
-          '오늘까지의 날짜를 고르거나 ‘날짜 모름’을 눌러 주세요.',
-          '今日以前の日付か「日付不明」を選んでください。',
-          'Choose today, a past date or Unknown date.'
-        )
-      )
-      dateInput.current?.focus()
-      return
-    }
     setSaving(true)
     try {
-      const visits = makeVisits(ids, { ...form, date }, original, batch)
+      const visits = makeVisits(ids, form, original, batch)
       await saveVisits(visits, original)
       dirty(false)
       onSave(visits)
@@ -350,54 +367,8 @@ export function Editor({
               </button>
             )}
           </div>
-          <fieldset>
-            <legend>{t('방문 유형', '訪問の種類', 'Visit type')}</legend>
-            <div className={s.segments}>
-              {(Object.keys(visitLabels) as Kind[]).map((key) => (
-                <button
-                  type="button"
-                  aria-pressed={form.kind === key}
-                  key={key}
-                  onClick={() => change({ kind: key })}
-                >
-                  <KindMark kind={key} />
-                  {visitLabels[key]}
-                  {form.kind === key && <Check size={15} />}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <div>
-            <label htmlFor="visited">
-              {t('날짜', '日付', 'Date')} <small>{t('오늘까지', '今日まで', 'Today or earlier')}</small>
-            </label>
-            <div className={s.date}>
-              <input
-                id="visited"
-                type={form.date === null ? 'text' : 'date'}
-                placeholder={
-                  form.date === null ? t('연도. 월. 일.', '年 / 月 / 日', 'YYYY-MM-DD') : undefined
-                }
-                aria-invalid={!!error && form.date !== null && (!form.date || form.date > today())}
-                aria-describedby={error ? 'save-error' : undefined}
-                value={form.date ?? ''}
-                ref={dateInput}
-                max={form.date === null ? undefined : today()}
-                required={form.date !== null}
-                disabled={form.date === null}
-                onChange={(e) => change({ date: e.target.value })}
-              />
-              <button
-                type="button"
-                className="lineButton"
-                aria-pressed={form.date === null}
-                onClick={() => change({ date: form.date === null ? today() : null })}
-              >
-                {form.date === null && <Check size={16} />}
-                {t('날짜 모름', '日付不明', 'Unknown date')}
-              </button>
-            </div>
-          </div>
+          <KindChooser value={form.kind} onChange={(kind) => change({ kind })} />
+          <DateField value={form.date} onChange={(date) => change({ date })} />
           {!batch && (
             <>
               <label>
@@ -424,6 +395,7 @@ export function Editor({
                   <label>
                     {t('메모', 'メモ', 'Notes')} <small>{t('선택', '任意', 'Optional')}</small>
                     <textarea
+                      autoFocus={focusMemo}
                       value={form.memo}
                       rows={3}
                       maxLength={10000}
@@ -437,14 +409,15 @@ export function Editor({
                   </label>
                   <label>
                     {t('분류', 'カテゴリー', 'Category')} <small>{t('선택', '任意', 'Optional')}</small>
-                    <select value={form.category} onChange={(e) => change({ category: e.target.value })}>
-                      <option value="">{t('분류 없음', '未分類', 'No category')}</option>
-                      {categories.map((key) => (
-                        <option key={key} value={key}>
-                          {categoryLabel(key)}
-                        </option>
-                      ))}
-                    </select>
+                    <Choice
+                      label={t('분류', 'カテゴリー', 'Category')}
+                      value={form.category}
+                      onChange={(category) => change({ category })}
+                      options={[
+                        ['', t('분류 없음', '未分類', 'No category')],
+                        ...categories.map((key): [string, string] => [key, categoryLabel(key)]),
+                      ]}
+                    />
                   </label>
                   <label>
                     {t('상세 주소', '住所', 'Address')} <small>{t('선택', '任意', 'Optional')}</small>

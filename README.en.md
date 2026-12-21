@@ -15,8 +15,10 @@
 ## Save your first trip
 
 1. Choose **Korea** or **Japan**. Tap a place on the map or search by name. Try `Shibuya`, `渋谷区` or `시부야` to find the same district.
-2. Choose whether you visited, stayed overnight or passed through, then save. Pick **Unknown date** for a trip you can’t quite date. Titles and notes can wait.
+2. For a visit today, select the place and tap **Save**. Choose **Stay** for an overnight trip, **Lived** for a place you’ve called home, or **Pass** for somewhere you passed through. Tap the date to pick an earlier day or **Unknown date**.
 3. Explored several neighborhoods in one day? Use **Select multiple** to record them together. Chizu flags entries with the same place, date and visit type for review.
+
+Tap **Notes** to add a title, notes, a category or an address while keeping the selected date and type. If the same entry already exists, tap **View entry** to see it. You can **Undo** a quick save from the confirmation message.
 
 ## Already have a route file?
 
@@ -28,7 +30,7 @@ Open **More**, choose **Import coordinates** and select a CSV or GeoJSON file. C
 
 Search for “noodles” in your **Journal**. Chizu checks titles, notes, place names and addresses. Show your results on the map to highlight just the places that match.
 
-For ideas on where to go next, open **Collection** and look for places with no entries. A yellow tile with a dot means you visited. An orange tile with a moon marks an overnight stay. Stripes mark places you passed through, which don’t count toward your visited total.
+For ideas on where to go next, open **Collection** and look for places with no entries. A yellow tile with a dot means you visited. An orange tile with a moon marks an overnight stay. A mint tile with a house shows where you lived. Stripes mark places you passed through, which don’t count toward your visited total.
 
 ## Frequently asked questions
 

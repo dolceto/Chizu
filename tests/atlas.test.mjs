@@ -14,6 +14,7 @@ import {
   emptyFilters,
   filterVisits,
   sortVisits,
+  localDate,
 } from '../src/domain.ts'
 import {
   db,
@@ -65,7 +66,21 @@ test('Same-name districts remain separate across Korea and Japan', () => {
   assert.ok(!totals.has(busan) && !totals.has('KR-21') && !totals.has('JP-27128'))
   assert.equal(totals.get('JP-01').count, 1)
 })
-test('Stay takes priority, passing through does not count as visited and unlinked records do not color the map', () => {
+test('Residence survives a backup and takes priority in a region and its parent', () => {
+  const home = visit(jung, { kind: 'live', date: null })
+  const entries = [visit(jung, { kind: 'stay' }), home, visit(jung), visit('KR-11010', { kind: 'pass' })]
+  assert.deepEqual(decode(encode(entries)), entries)
+  assert.deepEqual(filterVisits(entries, { ...emptyFilters, kind: 'live' }), [home])
+  assert.equal(regionTitle(home), '중구 거주')
+  const totals = summarize(entries)
+  assert.deepEqual(totals.get(jung), { kind: 'live', count: 3 })
+  assert.deepEqual(totals.get('KR-11'), { kind: 'live', count: 4 })
+  assert.throws(() => visit(jung, { kind: 'invalid' }))
+})
+test('Calendar preserves local midnight and end of the day on leap dates', () => {
+  for (const hour of [0, 12, 23]) assert.equal(localDate(new Date(2024, 1, 29, hour, 59)), '2024-02-29')
+})
+test('Stay takes priority over visits, passing through does not count as visited and unlinked records do not color the map', () => {
   const first = visit(jung, { kind: 'stay' })
   const rest = [
     visit(jung),

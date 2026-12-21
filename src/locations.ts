@@ -72,17 +72,18 @@ export async function analyzeLocations(
 export async function saveLocations(ids: string[], kind: Kind, date: string | null): Promise<Visit[]> {
   try {
     return await db.transaction('rw', db.visits, async () => {
+      const entries = ids.length === 1 ? db.visits.where('regionId').equals(ids[0]) : db.visits
       const known = new Set(
-        (await db.visits.toArray())
+        (await entries.toArray())
           .filter((v) => !v.unresolved && v.kind === kind && v.date === date)
           .map((v) => v.regionId)
       )
-      const batchId = crypto.randomUUID()
+      const batchId = ids.length > 1 ? crypto.randomUUID() : undefined
       const fresh = [...new Set(ids)]
         .filter((id) => !known.has(id))
         .map((id) => ({
           ...makeVisits([id], { kind, date, title: '', memo: '', address: '', category: '' })[0],
-          batchId,
+          ...(batchId ? { batchId } : {}),
         }))
       if (fresh.length) await db.visits.bulkAdd(fresh)
       return fresh

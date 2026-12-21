@@ -1,6 +1,6 @@
 import { t, entryCount, placeCount, selectionCount } from './i18n'
 import { categoryLabel } from './domain'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -25,7 +25,7 @@ import {
   type Region,
 } from './domain'
 import { MapDrawing } from './MapDrawing'
-import { KindMark } from './RecordForms'
+import { KindMark } from './Controls'
 import s from './Map.module.css'
 
 type Props = {
@@ -41,6 +41,7 @@ type Props = {
   toggleMulti: () => void
   onMultiNext: () => void
   select: (r: Region) => void
+  quickRecord: ReactNode
   onAdd: () => void
   onList: () => void
   back: (national?: boolean) => void
@@ -60,6 +61,7 @@ export function Atlas({
   toggleMulti,
   onMultiNext,
   select,
+  quickRecord,
   onAdd,
   onList,
   back,
@@ -69,7 +71,9 @@ export function Atlas({
   const [expanded, setExpanded] = useState(false)
   const scope = parent?.id ?? country
   const place = parent?.name ?? countries[country]
-  const visited = regions.filter((r) => ['visit', 'stay'].includes(summary.get(r.id)?.kind ?? '')).length
+  const visited = regions.filter((r) =>
+    ['visit', 'stay', 'live'].includes(summary.get(r.id)?.kind ?? '')
+  ).length
   const unit = parent ? (parent.id === 'KR-11' ? '구' : '지역') : country === 'KR' ? '시도' : '도도부현'
   const here = parent ? (summary.get(parent.id)?.count ?? 0) : items.length
   const shown = items.filter((v) => !selected || selected.id === v.regionId)
@@ -79,7 +83,12 @@ export function Atlas({
     setExpanded(false)
   }, [selected, scope, multi])
   return (
-    <div className={s.atlas} data-open={expanded} data-multi={!!multi}>
+    <div
+      className={s.atlas}
+      data-selected={!!selected && !multi}
+      data-open={expanded}
+      data-multi={!!multi}
+    >
       <section className={s.surface} aria-label={t('방문 지도', '旅の地図', 'Travel map')}>
         <div className={s.mobileHeading}>
           {parent && !multi && (
@@ -140,7 +149,7 @@ export function Atlas({
         />
         {!multi && (
           <div className={s.legend} role="group" aria-label={t('지도 범례', '地図の凡例', 'Map legend')}>
-            {(['visit', 'stay', 'pass', 'empty'] as const).map((k) => (
+            {(['visit', 'stay', 'live', 'pass', 'empty'] as const).map((k) => (
               <span key={k}>
                 <KindMark kind={k} />
                 {k === 'empty' ? t('기록 없음', '未記録', 'No entry') : visitLabels[k]}
@@ -161,6 +170,15 @@ export function Atlas({
           onClick={() => setExpanded((v) => !v)}
         >
           <span />
+          {selected && !multi && !!shown.length && (
+            <b>
+              {t(
+                '기록 ' + entryCount(shown.length),
+                '記録 ' + entryCount(shown.length),
+                entryCount(shown.length)
+              )}
+            </b>
+          )}
           <ChevronDown size={18} />
         </button>
         <div className={s.overview}>
@@ -299,21 +317,7 @@ export function Atlas({
                     </button>
                   )}
                 </div>
-                {!shown.length && (
-                  <p className={s.noVisits}>
-                    {filter
-                      ? t(
-                          '이 지역과 일치하는 기록이 없어요.',
-                          'この地域に一致する記録がありません。',
-                          'No matching entries here.'
-                        )
-                      : t(
-                          '아직 이곳에 남긴 기록이 없어요.',
-                          'この地域にはまだ記録がありません。',
-                          'No entries here yet.'
-                        )}
-                  </p>
-                )}
+                {quickRecord}
                 <div className={s.rows}>
                   {shown.map((v) => (
                     <button key={v.id} className={s.entry} onClick={() => details(v)}>
@@ -328,16 +332,6 @@ export function Atlas({
                     </button>
                   ))}
                 </div>
-                {selected && (
-                  <button className="primary" onClick={onAdd}>
-                    <Plus size={19} />
-                    {t(
-                      selected.name + '에 기록 추가',
-                      selected.name + 'に記録を追加',
-                      'Add entry in ' + selected.name
-                    )}
-                  </button>
-                )}
               </div>
             )}
             <button className={s.collection} onClick={openCollection}>

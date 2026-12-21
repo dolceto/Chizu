@@ -90,7 +90,12 @@ const incheonOffsets: Record<string, [number, number]> = {
   'KR-23110': [-1.95, 0],
   'KR-23100': [-0.55, 1.8],
 }
-const fill = { visit: '#FFE07A', stay: '#F7941D', pass: 'url(#hatch)' }
+const fill = {
+  visit: 'var(--visit)',
+  stay: 'var(--stay)',
+  live: 'var(--live)',
+  pass: 'url(#hatch)',
+}
 function draw(data: Data, scope: string, bounds: Bounds | undefined, w: number, h: number) {
   const narrow = w < 620
   const margin = Math.min(36, w * 0.048)
@@ -176,6 +181,7 @@ export function MapDrawing({
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const [hover, setHover] = useState<string>()
+  const [keyboard, setKeyboard] = useState('')
   const [view, setView] = useState(() => initialView(scope))
   const bounds = views[scope]?.[view || Object.keys(views[scope] ?? {})[0]]
   const viewId = scope + view
@@ -301,8 +307,12 @@ export function MapDrawing({
       return x >= 0 && x <= w && y >= 0 && y <= h
     })
     .map((p) => p.r.id)
-  const [focused, setFocused] = useState('')
-  const entry = [focused, selected].find((id) => visible.includes(id)) ?? visible[0]
+  const entry = [keyboard, selected].find((id) => visible.includes(id)) ?? visible[0]
+  const highlighted = keyboard || hover
+  function pick(r: Region) {
+    setHover(undefined)
+    onSelect(r)
+  }
   return (
     <div className={styles.drawing}>
       {views[scope] && (
@@ -356,18 +366,19 @@ export function MapDrawing({
             height="100%"
             viewBox={'0 0 ' + w + ' ' + h}
             className={styles.map}
+            onPointerDown={() => {
+              setKeyboard('')
+              setHover(undefined)
+            }}
+            onPointerLeave={() => setHover(undefined)}
           >
             <defs>
               <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse">
                 <rect width="7" height="7" fill="#FFF8E9" />
-                <path d="M-1 1L1 -1 M0 7L7 0 M6 8L8 6" stroke="#826749" strokeWidth="1.3" />
+                <path d="M-1 1L1 -1 M0 7L7 0 M6 8L8 6" stroke="var(--pass-stripe)" strokeWidth="1.3" />
               </pattern>
             </defs>
-            <g
-              className={styles.land}
-              transform={pos.toString()}
-              onMouseLeave={() => setHover(undefined)}
-            >
+            <g className={styles.land} transform={pos.toString()}>
               {paths.map(({ r, d }) => {
                 const kind = summary.get(r.id)?.kind
                 const picked = multi ? multi.has(r.id) : selected === r.id
@@ -388,18 +399,27 @@ export function MapDrawing({
                         ? visitLabels[kind] + ' ' + entryCount(summary.get(r.id)?.count ?? 0)
                         : t('기록 없음', '未記録', 'No entry'))
                     }
-                    fill={multi && picked ? '#FFE07A' : kind ? fill[kind] : '#FFFDF7'}
-                    onFocus={() => {
-                      setFocused(r.id)
-                      setHover(r.id)
+                    fill={multi && picked ? fill.visit : kind ? fill[kind] : 'var(--paper)'}
+                    data-hover={hover === r.id && !keyboard && !picked}
+                    onFocus={(e) => {
+                      if (e.currentTarget.matches(':focus-visible')) {
+                        setHover(undefined)
+                        setKeyboard(r.id)
+                      }
                     }}
-                    onBlur={() => setHover(undefined)}
-                    onMouseEnter={() => setHover(r.id)}
-                    onMouseLeave={() => setHover(undefined)}
+                    onBlur={() => setKeyboard('')}
+                    onPointerMove={(e) => {
+                      // A panel resize can move a new district under a stationary pointer.
+                      if (!e.buttons && e.pointerType === 'mouse' && (e.movementX || e.movementY)) {
+                        setHover(r.id)
+                      }
+                    }}
+                    onPointerLeave={() => setHover(undefined)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
-                        onSelect(r)
+                        setKeyboard(r.id)
+                        pick(r)
                         return
                       }
                       if (!e.key.startsWith('Arrow') || !visible.length) return
@@ -412,26 +432,40 @@ export function MapDrawing({
                         ?.focus({ preventScroll: true })
                     }}
                     onClick={(e) => {
-                      if (!e.defaultPrevented) onSelect(r)
+                      if (!e.defaultPrevented) pick(r)
                     }}
                   />
                 )
               })}
               {paths
-                .filter((p) => p.r.id === hover || (!multi && p.r.id === selected) || multi?.has(p.r.id))
+                .filter(
+                  (p) => p.r.id === highlighted || (!multi && p.r.id === selected) || multi?.has(p.r.id)
+                )
                 .map((p) => (
                   <path
                     key={p.r.id}
                     d={p.d}
                     fill="none"
                     pointerEvents="none"
-                    stroke="#372411"
-                    strokeWidth="2.8"
+                    stroke="var(--ink)"
+                    strokeWidth={p.r.id === keyboard ? 5 : 2.8}
+                    strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
+              {keyboard && (
+                <path
+                  d={paths.find((p) => p.r.id === keyboard)?.d}
+                  fill="none"
+                  pointerEvents="none"
+                  stroke="var(--cheddar)"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
             </g>
-            {mapLabels(paths, pos, scope, summary, selected, multi, hover, w, h, controls, onSelect)}
+            {mapLabels(paths, pos, scope, summary, selected, multi, highlighted, w, h, controls, pick)}
           </svg>
         )}
       </div>
@@ -579,7 +613,9 @@ function mapLabels(
                 (display ||
                   !sizes.some(([a, b, d]) => Math.abs(x - a) < d + 6 && Math.abs(y - b) < 16)) && (
                   <g transform={'translate(' + x + ',' + (y - (display ? font * 0.9 : 0)) + ')'}>
-                    {kind === 'stay' ? (
+                    {kind === 'live' ? (
+                      <path fill="var(--ink)" d="M-6-1 0-6l6 5v6H2V1h-4v4h-4Z" />
+                    ) : kind === 'stay' ? (
                       <path fill="#372411" d="M0-5A5 5 0 1 0 5 1 5 5 0 0 1 0-5" />
                     ) : (
                       <circle r="3.3" fill="#412C17" />
@@ -596,15 +632,7 @@ function mapLabels(
                   fontSize={font}
                   dy=".35em"
                   fill={active ? '#fff' : '#472D15'}
-                  stroke={
-                    active
-                      ? 'none'
-                      : kind === 'visit'
-                        ? '#ffe07a'
-                        : kind === 'stay'
-                          ? '#f7941d'
-                          : '#fffdf7'
-                  }
+                  stroke={active ? 'none' : kind && kind !== 'pass' ? fill[kind] : 'var(--paper)'}
                   strokeWidth={3.5}
                   paintOrder="stroke"
                 >

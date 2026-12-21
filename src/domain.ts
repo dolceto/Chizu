@@ -18,6 +18,9 @@ export const visitLabels = {
   get stay() {
     return t('숙박', '宿泊', 'Stay')
   },
+  get live() {
+    return t('거주', '居住', 'Lived')
+  },
   get pass() {
     return t('통과', '通過', 'Pass')
   },
@@ -153,14 +156,14 @@ export function filterVisits(items: Visit[], f: Filters) {
   )
 }
 export const hasFilters = (f: Filters) => Object.values(f).some(Boolean)
-export const today = () => {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+export function localDate(day: Date) {
+  return new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
+export const today = () => localDate(new Date())
 export function sortVisits(a: Visit, b: Visit) {
   return (b.date ?? '').localeCompare(a.date ?? '') || b.createdAt.localeCompare(a.createdAt)
 }
-const rank = { pass: 1, visit: 2, stay: 3 }
+const rank = { pass: 1, visit: 2, stay: 3, live: 4 }
 export function summarize(items: Visit[]) {
   const totals = new Map<string, Summary>()
   for (const v of items) {

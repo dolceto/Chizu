@@ -24,11 +24,19 @@ pnpm preview --host 127.0.0.1 --port 4173 --strictPort
 | 영역 | 구현 위치 |
 |---|---|
 | React · TypeScript · Vite | `src/App.tsx`, `vite.config.ts` |
-| CSS Modules · Radix Dialog | `src/base.css`, `src/*.module.css`, `src/RecordForms.tsx` |
+| [치즈 아틀라스 디자인 시스템](../DESIGN.md) · CSS Modules · Radix Dialog/Select · React DayPicker | `src/base.css`, `src/Controls.tsx`, `src/CalendarGrid.tsx`, `src/QuickRecord.tsx`, `src/RecordForms.tsx` |
 | D3 Geo · SVG · 확대와 섬 이동 | `src/Atlas.tsx`, `src/MapDrawing.tsx` |
 | 월별 기록장과 지역별 수집장 | `src/Journal.tsx`, `src/Collection.tsx` |
 | Dexie · IndexedDB · Zod | `src/data.ts`, `src/domain.ts`, `src/Backup.tsx` |
 | 경계 가공과 회귀 테스트 | `geography/build.mjs`, `tests/atlas.test.mjs` |
+
+## 지역 기록과 복구
+
+지도에서 지역을 선택하면 `QuickRecord`가 기본값을 방문과 오늘로 설정합니다. 날짜는 사용자 기기의 달력 기준입니다. 날짜를 모르면 `null`을 사용합니다. 거주(`live`)는 한 지역에서 살았다는 기록이며 거주 기간을 추정하지 않습니다. 지역을 바꾸면 빠른 입력을 초기화합니다.
+
+빠른 저장과 좌표 가져오기는 `saveLocations`를 공유합니다. 한 곳만 저장할 때는 IndexedDB의 `regionId` 인덱스로 기존 기록을 조회합니다. 지역·날짜·유형이 같으면 중복 저장을 막습니다. 사용자가 상세 화면에서 별도 기록으로 저장하도록 선택한 경우만 예외입니다. 취소할 때는 저장 후 다른 창에서 바뀐 기록이 없는지 확인합니다.
+
+[화면 구성과 조작 예시](design-preview.html) · [디자인 토큰](design-tokens.json)
 
 ## 좌표를 여행 기록으로 바꾸는 과정
 
@@ -47,11 +55,19 @@ pnpm preview --host 127.0.0.1 --port 4173 --strictPort
 |---|---|---|
 | 전체 지역의 연결 | 원본에서 한국 256개, 일본 1,898개 지역의 내부 점을 한 개씩 생성 | 2,154점 단일 배정, 누락 0점 |
 | 공간 인덱스 | 수도권 무작위 점 2,000개를 서울 경계에서 별도 광선 교차 알고리즘으로 전수 검색한 결과와 비교 | 2,000점 일치 |
-| 처리 시간 | 수도권 합성 CSV 10만 점, 시드 `20261221`, 5회 실행 | 49개 지역으로 집계, 247·292·276·258·255ms, 중앙값 **258ms** |
+| 처리 시간 | 수도권 합성 CSV 10만 점, 시드 `20261221`, 5회 실행 | 49개 지역으로 집계, 364·268·273·252·281ms, 중앙값 **273ms** |
 
 예전 판에서 아이치현과 미에현에 중복 배정되던 경도 `136.68135581618802`, 위도 `35.1281336534554`는 2026년 N03에서 미에현 구와나시에만 속합니다. 이 점과 함께 두 파일에서 서로 다른 지역을 반환하는 경우, 파일 하나를 불러오지 못하는 경우도 검사합니다.
 
 측정 환경은 macOS, Apple M5, Node.js 26.4.0입니다. CSV 해석, 로컬 경계 읽기와 TopoJSON 디코딩, 인덱스 생성, 지역별 집계를 포함합니다. 네트워크 전송, 브라우저와 Worker 시작, 화면 표시, 저장은 제외했습니다. 경계 내부 표본은 코드의 일관성을 확인하는 데 쓰며 실제 GPS 정확도를 나타내지 않습니다.
+
+동일한 시드의 CSV를 로컬 프로덕션 빌드에서 Chrome으로 다섯 번 불러왔습니다. 파일 입력의 `change` 이벤트에서 시작해 결과 화면 제목이 나타난 뒤 두 번째 `requestAnimationFrame`까지 323·254·272·260·243ms, 중앙값 **260ms**였습니다. 매번 49곳에 10만 점이 모두 배정됐습니다. 같은 브라우저에서 파일을 다시 선택했으므로 캐시가 영향을 줄 수 있습니다. 파일 선택 창에서 보낸 시간과 저장은 제외합니다. Node 측정과 실행 환경이 달라 두 수치를 차감해 렌더링 시간을 계산할 수 없습니다.
+
+### 언어 선택
+
+- 현재는 React와 TypeScript로 화면과 좌표 판정 코드를 함께 관리합니다. 지도를 조작하는 동안 좌표 계산은 Worker에서 처리하며, 브라우저 안에서 여행 기록과 원본 좌표를 다룹니다.
+- [Rust와 WebAssembly](https://rust-lang.org/what/wasm/)는 실제 사용 기기에서 다각형 판정이 병목으로 확인되면 해당 연산에만 비교 적용할 수 있습니다. 모듈 로딩과 데이터 변환 비용, 경계 판정 결과의 일치 여부를 함께 측정해야 합니다.
+- [Go](https://go.dev/solutions/cloud)는 여러 사용자가 공유하는 API나 서버 작업이 필요해질 때 검토합니다. 지금은 정적 배포와 기기 내 저장으로 기능을 제공할 수 있습니다. 위 측정은 현재 구현에 대한 값이며 언어별 성능 비교는 수행하지 않았습니다.
 
 ## 행정구역과 기록 이전
 

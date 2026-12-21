@@ -9,6 +9,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.endsWith('/src/regions.json')) return 'regions'
+          if (id.includes('/react-day-picker/') || id.includes('/date-fns/')) return
           if (id.includes('/node_modules/') && id.endsWith('.js')) return 'vendor'
         },
       },

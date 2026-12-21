@@ -14,11 +14,13 @@ import {
   Globe,
 } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { Choice } from './Controls'
+import { QuickRecord, type QuickDraft } from './QuickRecord'
 import { Atlas } from './Atlas'
 import { Journal } from './Journal'
 import { Collection } from './Collection'
 import { Backup } from './Backup'
-import { Chooser, Detail, Editor, Modal } from './RecordForms'
+import { Chooser, Detail, Discard, Editor, Modal } from './RecordForms'
 import { currentId, db, removeVisits, storageError } from './data'
 import {
   byId,
@@ -27,6 +29,7 @@ import {
   regions,
   emptyFilters,
   sortVisits,
+  today,
   summarize,
   filterVisits,
   hasFilters,
@@ -82,7 +85,10 @@ export function App() {
   const selected = byId.get(route.selected) ?? null
   const [screen, show] = useState<Screen | null>(null)
   const [multi, setMulti] = useState<Set<string> | null>(null)
+  const [focusMemo, setFocusMemo] = useState(false)
   const [editItems, setItems] = useState<Region[]>([])
+  const [draft, setDraft] = useState<QuickDraft>()
+  const [discard, setDiscard] = useState<'close' | 'back'>()
   const [active, setActive] = useState<Visit>()
   const [editCountry, setEditCountry] = useState<Country>(country)
   const [filters, setFilters] = useState(emptyFilters)
@@ -136,22 +142,22 @@ export function App() {
     setMulti(null)
   }
   function close() {
-    if (
-      dirty.current &&
-      !window.confirm(
-        t(
-          '작성 중인 내용을 버리고 닫을까요?',
-          '編集中の内容を破棄して閉じますか？',
-          'Discard your changes?'
-        )
-      )
-    )
-      return false
-    dirty.current = false
+    if (dirty.current) {
+      setDiscard('close')
+      return
+    }
     show(null)
     setActive(undefined)
-    return true
   }
+  function backToDetail() {
+    if (dirty.current) {
+      setDiscard('back')
+      return
+    }
+    if (active?.unresolved) show('more')
+    else if (active) openDetail(active)
+  }
+  useEffect(() => setDraft(undefined), [selected, tab])
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = tab === 'journal' ? scroll.current : 0
   }, [tab, route.parentId, country])
@@ -219,7 +225,8 @@ export function App() {
       setMulti(next)
     } else seeRegion(r, inMap)
   }
-  function start(items: Region[], old?: Visit) {
+  function start(items: Region[], old?: Visit, note = false) {
+    setFocusMemo(note)
     setActive(old)
     setEditCountry(
       items[0]?.country ??
@@ -253,7 +260,7 @@ export function App() {
   }
   function saved(items: Visit[]) {
     if (!items.length) {
-      close()
+      if (screen) close()
       notify({
         text: t(
           '모든 기록이 이미 저장되어 있어요.',
@@ -265,13 +272,19 @@ export function App() {
     }
     const r = byId.get(items[0].regionId)!
     const isEdit = !!active
-    const undo = (!!multi || screen === 'coordinates') && !isEdit
-    close()
-    if (tab === 'journal' && isEdit) {
+    const quick = !screen
+    const undo = (quick || !!multi || screen === 'coordinates') && !isEdit
+    if (!quick) close()
+    if (quick) {
+      if (inMap)
+        setRoute((current) => (current.selected === r.id ? { ...current, filtered: false } : current))
+    } else if (tab === 'journal' && isEdit) {
       setActive(items[0])
       show('detail')
-    } else if (!undo) seeRegion(r)
-    else
+    } else if (!undo) {
+      if (selected?.id === r.id) setDraft({ kind: items[0].kind, date: items[0].date })
+      seeRegion(r)
+    } else
       move({
         tab: 'map',
         country: r.country,
@@ -301,7 +314,7 @@ export function App() {
     }
     try {
       await removeVisits(items)
-      notify({ text: t('묶음 저장이 취소됐어요.', '一括保存を取り消しました', 'Batch undone') })
+      notify({ text: t('저장을 취소했어요.', '保存を取り消しました', 'Save undone') })
     } catch (e) {
       notify({ text: storageError(e) })
     }
@@ -355,20 +368,15 @@ export function App() {
           items={editItems}
           batch={!!multi}
           original={active}
+          focusMemo={focusMemo}
+          initial={
+            tab === 'map' && selected && !multi ? (draft ?? { kind: 'visit', date: today() }) : undefined
+          }
           allVisits={all}
           dirty={(value) => {
             dirty.current = value
           }}
-          back={
-            active
-              ? () => {
-                  if (close()) {
-                    if (active.unresolved) show('more')
-                    else openDetail(active)
-                  }
-                }
-              : undefined
-          }
+          back={active ? backToDetail : undefined}
           onSave={saved}
           onChangeRegion={() => show('change')}
         />
@@ -402,6 +410,17 @@ export function App() {
             }
           />
         </>
+      )}
+      {discard && (
+        <Discard
+          cancel={() => setDiscard(undefined)}
+          confirm={() => {
+            dirty.current = false
+            setDiscard(undefined)
+            if (discard === 'back') backToDetail()
+            else close()
+          }}
+        />
       )}
     </Modal>
   )
@@ -444,26 +463,21 @@ export function App() {
             {t('더보기', 'その他', 'More')}
           </button>
         </nav>
-        <label className={s.locale}>
+        <Choice
+          className={s.locale}
+          label={t('화면 언어', '表示言語', 'Language')}
+          value={locale}
+          options={Object.entries(languages)}
+          onChange={(id) => {
+            const next = id as Language
+            setLanguage(next)
+            changeLocale(next)
+            notify(undefined)
+          }}
+        >
           <Globe aria-hidden="true" size={18} />
           <span>{locale.toUpperCase()}</span>
-          <select
-            aria-label={t('화면 언어', '表示言語', 'Language')}
-            value={locale}
-            onChange={(e) => {
-              const next = e.target.value as Language
-              setLanguage(next)
-              changeLocale(next)
-              notify(undefined)
-            }}
-          >
-            {Object.entries(languages).map(([id, label]) => (
-              <option key={id} value={id} lang={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        </Choice>
         <div
           role="group"
           aria-label={t('국가 선택', '国を選択', 'Choose country')}
@@ -521,6 +535,21 @@ export function App() {
             select={select}
             back={back}
             details={openDetail}
+            quickRecord={
+              selected &&
+              !multi && (
+                <QuickRecord
+                  key={selected.id}
+                  region={selected}
+                  visits={visits}
+                  draft={draft}
+                  change={setDraft}
+                  more={(existing) => start([selected], existing, true)}
+                  details={openDetail}
+                  saved={saved}
+                />
+              )
+            }
             onAdd={add}
             onList={() => show(multi ? 'multi' : 'browse')}
             openCollection={() => move({ tab: 'collection', filtered: false })}
