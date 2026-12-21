@@ -42,3 +42,4 @@ public/maps/
 src/regions.json
 src/coverage.json
 public/lookup/
+/rust/target/

@@ -1,0 +1,18 @@
+[package]
+name = "chizu-spatial"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+robust = "1.2"
+rstar = "0.14"
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  worker: { format: 'es' },
   build: {
     rollupOptions: {
       output: {
@@ -35,7 +36,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: [
-          '**/*.{css,js,html,svg,woff2,png}',
+          '**/*.{css,js,html,svg,woff2,png,wasm}',
           'maps/' + boundaryVersion + '/KR.json',
           'maps/' + boundaryVersion + '/JP.json',
           'sample.csv',
