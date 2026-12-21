@@ -1,0 +1,348 @@
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  height: 80px;
+  flex: none;
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  padding: 0 clamp(24px, 3.5vw, 74px);
+  background: #fffefb;
+  border-bottom: 1px solid var(--line);
+  z-index: 3;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 32px;
+  letter-spacing: -1.6px;
+  font-weight: 850;
+  line-height: 1;
+  min-height: 46px;
+}
+.logo img {
+  width: 34px;
+  height: 40px;
+}
+.tabs {
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: clamp(16px, 2.5vw, 56px);
+  margin-left: clamp(6px, 2.8vw, 62px);
+}
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 620;
+  position: relative;
+  min-width: 56px;
+  justify-content: center;
+}
+.tabs button:hover,
+.tabs button[aria-current='page'] {
+  color: var(--ink);
+}
+.tabs button[aria-current='page'] {
+  font-weight: 790;
+}
+.tabs button[aria-current='page']:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--ink);
+}
+.tabs button.quick {
+  display: none;
+}
+.countries {
+  margin-left: auto;
+  background: #faf4e7;
+  border: 1px solid #e7dbc4;
+  display: flex;
+  padding: 3px;
+  border-radius: 28px;
+}
+.countries button {
+  min-height: 44px;
+  min-width: 77px;
+  border-radius: 22px;
+  font-weight: 630;
+  font-size: 15px;
+  color: var(--muted);
+}
+.countries button[aria-pressed='true'] {
+  background: #382512;
+  color: #fffdfa;
+  box-shadow: 0 1px 4px #37241114;
+  font-weight: 700;
+}
+.add {
+  min-width: 156px;
+  min-height: 48px;
+}
+.main {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.loading {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  flex-direction: column;
+  text-align: center;
+  padding: 30px;
+}
+.notice {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fffdf6;
+  background: #372411;
+  box-shadow: 0 6px 24px #37241121;
+  border-radius: 15px;
+  padding: 6px 10px 6px 20px;
+  min-height: 56px;
+  z-index: 12;
+  font-weight: 550;
+  max-width: 90vw;
+  width: max-content;
+}
+.notice > svg {
+  color: #ffda72;
+  flex: none;
+}
+.notice button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: #ffd865;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.notice button:last-child {
+  min-width: 44px;
+}
+.repair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--cream);
+}
+.repair button {
+  min-height: 44px;
+  font-weight: 680;
+}
+@media (max-width: 1120px) {
+  .header {
+    gap: 20px;
+    padding-inline: 22px;
+  }
+  .tabs {
+    margin-left: 8px;
+    gap: 18px;
+  }
+  .add {
+    min-width: 135px;
+  }
+}
+@media (max-width: 960px) {
+  .header {
+    height: 66px;
+    gap: 10px;
+    padding-inline: 20px;
+  }
+  .logo {
+    font-size: 27px;
+    gap: 6px;
+  }
+  .logo img {
+    height: 33px;
+    width: 29px;
+  }
+  .add {
+    display: none;
+  }
+  .countries {
+    padding: 2px;
+  }
+  .countries button {
+    min-width: 64px;
+    min-height: 44px;
+  }
+  .app {
+    --nav: calc(70px + env(safe-area-inset-bottom));
+    padding-bottom: var(--nav);
+  }
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--nav);
+    padding: 0 5px env(safe-area-inset-bottom);
+    margin: 0;
+    background: #fffefb;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+    gap: 0;
+    align-items: center;
+  }
+  .tabs button {
+    font-size: 13px;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    height: 100%;
+  }
+  .tabs button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .tabs button[aria-current='page']:after {
+    top: 0;
+    bottom: auto;
+    left: 25%;
+    right: 25%;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+  }
+  .tabs button.quick {
+    display: flex;
+    grid-column: 3;
+    grid-row: 1;
+    height: 49px;
+    width: min(100%, 92px);
+    margin: auto;
+    flex-direction: row;
+    gap: 1px;
+    color: var(--ink);
+    background: #ffc32b;
+    border: 1px solid #965707;
+    border-radius: 15px;
+    font-size: 16px;
+    font-weight: 730;
+  }
+  .quick svg {
+    max-width: 19px;
+  }
+  .notice {
+    position: static;
+    transform: none;
+    align-self: center;
+    flex: none;
+    min-height: 44px;
+    margin: 3px 0 5px;
+    max-width: calc(100vw - 24px);
+    padding: 0 6px 0 13px;
+    font-size: 14px;
+    gap: 8px;
+  }
+}
+.locale {
+  margin-left: auto;
+  position: relative;
+  flex: none;
+  display: flex;
+  min-width: 56px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 690;
+}
+.locale:hover {
+  background: #fff2cd;
+}
+.locale:focus-within {
+  outline: 3px solid #975108;
+}
+.locale select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+}
+.countries {
+  margin-left: 0;
+  flex: none;
+}
+@media (min-width: 961px) and (max-width: 1240px) {
+  .header {
+    padding-inline: 18px;
+    gap: 15px;
+  }
+  .tabs {
+    margin-left: 4px;
+    gap: 15px;
+  }
+  .countries button {
+    min-width: 65px;
+  }
+  .add {
+    min-width: 120px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .header {
+    padding-inline: 15px;
+    gap: 8px;
+  }
+  .countries button {
+    min-width: 61px;
+  }
+}
+@media (max-width: 360px) {
+  .header {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .locale {
+    min-width: 44px;
+  }
+  .locale span {
+    display: none;
+  }
+  .countries button {
+    min-width: 56px;
+  }
+}
+.tabs button,
+.countries button,
+.add {
+  white-space: nowrap;
+}
+:global(html[lang='ja']) .tabs button {
+  letter-spacing: -0.05em;
+}
+@media (max-width: 420px) {
+  :global(html[lang='ja']) .tabs button {
+    font-size: 12px;
+    white-space: normal;
+  }
+}

@@ -1,0 +1,118 @@
+import 'fake-indexeddb/auto'
+import { test, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { regions, searchRegions, byId, categoryLabel } from '../src/domain.ts'
+import { setLanguage, chooseLanguage } from '../src/i18n.ts'
+import { classify, indexShapes, parseLocations } from '../src/spatial.ts'
+import { saveLocations } from '../src/locations.ts'
+import { db, removeVisits } from '../src/data.ts'
+
+const load = (key) => JSON.parse(readFileSync('public/lookup/' + key + '.json', 'utf8'))
+after(() => db.delete())
+test('Language switching keeps IDs, mixed script search, options and user choices stable', () => {
+  assert.equal(chooseLanguage(null, ['fr', 'ja-JP', 'en']), 'ja')
+  assert.equal(chooseLanguage('en', ['ko']), 'en')
+  assert.equal(chooseLanguage('no-such-lang', []), 'ko')
+  for (const [code, label, category] of [
+    ['ja', '東京都 渋谷区', '飲食店'],
+    ['en', 'Tokyo · Shibuya', 'Food'],
+    ['ko', '도쿄도 시부야구', '음식점'],
+  ]) {
+    setLanguage(code)
+    assert.equal(byId.get('JP-13113').path, label)
+    assert.equal(categoryLabel('음식점'), category)
+    for (const name of ['시부야', '渋谷区', 'Shibuya'])
+      assert.equal(searchRegions(regions, name)[0].id, 'JP-13113')
+    assert.ok(regions.every((r) => r.name && r.path && r.short))
+  }
+})
+test('CSV headers determine order. Blank, non-numeric, infinite and out-of-range points are rejected', () => {
+  const sample =
+    '\uFEFFlongitude,latitude,other\n139.70,35.65,"a,b"\n,37.2,0\nhello,10,0\n1e309,0,0\n127,95,0'
+  assert.deepEqual(parseLocations(sample, true), { points: [[139.7, 35.65]], invalid: 4 })
+  assert.throws(() => parseLocations('lat,lat,lng\n1,2,3', true))
+  assert.throws(() => parseLocations('lat,lng\n' + '35,140\n'.repeat(100001), true), RangeError)
+})
+test('GeoJSON points and route vertices are read in longitude, latitude order', () => {
+  const source = {
+    type: 'FeatureCollection',
+    features: [
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [1, 2, 5] } },
+      {
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [3, 4],
+            [5, 6],
+          ],
+        },
+      },
+    ],
+  }
+  assert.deepEqual(parseLocations(JSON.stringify(source), false).points, [
+    [1, 2],
+    [3, 4],
+    [5, 6],
+  ])
+  assert.throws(() => parseLocations('{"type":"Polygon","coordinates":[]}', false))
+})
+test('A point in a hole, on an edge or in overlapping jurisdictions is not assigned', () => {
+  const ring = (a, b) => [
+    [a, a],
+    [b, a],
+    [b, b],
+    [a, b],
+    [a, a],
+  ]
+  const locate = indexShapes([
+    { id: 'A', polygons: [[ring(0, 6), ring(2, 3)], [ring(20, 22)]] },
+    { id: 'B', polygons: [[ring(4, 10)]] },
+  ])
+  assert.equal(locate([1, 1]), 'A')
+  assert.equal(locate([21, 21]), 'A')
+  assert.equal(locate([2.5, 2.5]), '')
+  assert.equal(locate([6, 3]), null)
+  assert.equal(locate([5, 5]), null)
+  assert.equal(locate([9, 9]), 'B')
+})
+test('Real map shards group repeat points and account for every point even with a missing map', async () => {
+  const input = parseLocations(readFileSync('public/sample.csv', 'utf8'), true)
+  const result = await classify(input, load)
+  assert.deepEqual(Object.fromEntries(result.matches.map((m) => [m.regionId, m.count])), {
+    'KR-11020': 2,
+    'KR-11220': 1,
+    'JP-13113': 1,
+    'JP-27127': 1,
+  })
+  assert.equal(result.outside, 1)
+  const offline = await classify(input, () => {
+    throw new Error('offline')
+  })
+  assert.equal(offline.unavailable, 5)
+  assert.equal(offline.outside, 1)
+  assert.equal(offline.matches.length, 0)
+})
+test('Overlapping source polygons in Aichi and Mie are excluded regardless of lookup order', async () => {
+  const point = [136.68135581618802, 35.1281336534554]
+  assert.equal(indexShapes(load('JP-23'))(point), 'JP-23232')
+  assert.equal(indexShapes(load('JP-24'))(point), 'JP-24205')
+  const result = await classify({ points: [point], invalid: 0 }, load)
+  assert.equal(result.ambiguous, 1)
+  assert.equal(result.matches.length, 0)
+})
+test('Concurrent imports do not duplicate visits or store coordinates. Undo preserves existing entries.', async () => {
+  const original = await saveLocations(['KR-11020'], 'visit', null)
+  const ids = ['KR-11020', 'JP-13113', 'JP-13113', 'KR-11220']
+  const writes = await Promise.all([
+    saveLocations(ids, 'visit', null),
+    saveLocations(ids, 'visit', null),
+  ])
+  const imported = writes.flat()
+  assert.equal(imported.length, 2)
+  assert.equal(new Set(imported.map((v) => v.batchId)).size, 1)
+  assert.ok(imported.every((v) => !('lat' in v) && !('lng' in v) && !('coordinates' in v)))
+  await removeVisits(imported)
+  assert.deepEqual(await db.visits.toArray(), original)
+})

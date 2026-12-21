@@ -37,3 +37,8 @@ pnpm-debug.log*
 coverage
 .vercel
 next-env.d.ts
+
+public/maps/
+src/regions.json
+src/coverage.json
+public/lookup/

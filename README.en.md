@@ -1,48 +1,59 @@
-# Chizu · A personal travel atlas
+<p align="center"><a href="README.md">한국어</a> · <a href="README.ja.md">日本語</a> · <strong>English</strong></p>
 
-[한국어](README.md) · [日本語](README.ja.md) · **English**
+<p align="center"><img src="public/icon-192.png" width="72" alt=""></p>
+<h1 align="center">Chizu</h1>
+<p align="center"><strong>Color the places you’ve been. Keep a line about the day.</strong></p>
+<p align="center">Build a personal map of your travels in Korea and Japan, one neighborhood at a time.</p>
+<p align="center"><a href="https://chizu-gilt.vercel.app"><strong>Start my travel map</strong></a></p>
 
-[Open Chizu](https://chizu-gilt.vercel.app)
+| Map | Journal | Collection |
+|:---:|:---:|:---:|
+| ![A visit to Jung-gu in Seoul](docs/images/map-en.png) | ![Travel notes grouped by month](docs/images/journal-en.png) | ![Progress across the 25 districts of Seoul](docs/images/collection-en.png) |
 
-Mark places you have visited in Korea and Japan, keep a travel journal and see which areas you have yet to explore. No account is required.
+*The screenshots show sample trips. Your map starts empty.*
 
-## Getting started
+## Save your first trip
 
-Use the globe in the header to choose **한국어, 日本語 or English**. Chizu starts with your browser language and remembers your choice. The map country and interface language are independent. Your own writing stays in its original language.
+1. Choose **Korea** or **Japan**. Tap a place on the map or search by name. Try `Shibuya`, `渋谷区` or `시부야` to find the same district.
+2. Choose whether you visited, stayed overnight or passed through, then save. Pick **Unknown date** for a trip you can’t quite date. Titles and notes can wait.
+3. Explored several neighborhoods in one day? Use **Select multiple** to record them together. Chizu flags entries with the same place, date and visit type for review.
 
-- **Map** lets you select a region and add an entry. A title is optional. Search for Shibuya, 渋谷区 or 시부야 to find the same district. Use the arrow keys to move through results and Enter to select.
-- **Select multiple** records several places in the same province or prefecture. The date starts as unknown. Review matching entries before adding duplicates. You can undo the batch immediately after saving.
-- **Journal** searches titles, notes, place names and addresses. Filter by month, category and visit type, then show the results on the map.
-- **Collection** tracks the places you have explored. Each area shows its highest-priority type, with overnight stays first, followed by visits and passes. Passing through alone does not count toward progress.
+## Already have a route file?
 
-## Your data
+Open **More**, choose **Import coordinates** and select a CSV or GeoJSON file. Chizu groups points by area. Pick the places you actually visited, choose a date and visit type, then save. Points on shared or overlapping boundaries are excluded.
 
-Entries stay in this browser. Each browser profile, host and port has separate storage. Devices do not sync automatically.
+[Try the sample CSV](https://chizu-gilt.vercel.app/sample.csv). Each file can contain up to 100,000 points and 10 MiB of data. Chizu processes the file in your browser without uploading or storing the original coordinates.
 
-Use **More** to export a backup before clearing browser data or moving to a new device. The plain-text JSON file includes addresses and notes. Keep it private. Imports accept version 1 files of up to 32 MiB and 50,000 entries. You can review conflicts before replacing anything. Identical entries are skipped and unresolved places appear for review.
+## Where did we have those noodles?
 
-Chizu can read the previous ChizuDB on the same origin and browser without changing it. Photos and coordinates are excluded. Once the offline cache is ready, both national maps and previously loaded detail maps are available offline. You can still use the place list for uncached areas.
+Search for “noodles” in your **Journal**. Chizu checks titles, notes, place names and addresses. Show your results on the map to highlight just the places that match.
 
-## Development
+For ideas on where to go next, open **Collection** and look for places with no entries. A yellow tile with a dot means you visited. An orange tile with a moon marks an overnight stay. Stripes mark places you passed through, which don’t count toward your visited total.
 
-Use Node.js 22.18 or later with pnpm 10.28.0. On a Mac with these tools installed, double-click `Chizu.command` to start the local preview.
+## Frequently asked questions
 
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
+**Do I need an account?**
 
-```sh
-pnpm test
-pnpm lint
-pnpm build
-pnpm preview --host 127.0.0.1 --port 4173 --strictPort
-```
+You can start right away. Your entries stay in the browser you’re using. They don’t sync automatically across devices.
 
-Chizu uses React, TypeScript, Vite, D3 Geo, Dexie and IndexedDB. Serve the production build in `dist/` at the site root over HTTPS or localhost to test the PWA.
+**How do I take my journal to a new device?**
 
-## Maps
+Open **More**, create a backup, then restore the file on your new device. Back up before clearing browser data, too. Keep the file private because it includes your notes and addresses.
 
-Chizu processes the [original map files](https://github.com/dolceto/Chizu/tree/7d61eadc76ce874d2cb7583934abf7f7a50833b5/public/data/geojson). Korean boundaries date to 2018, with selected names updated. Japan uses Simplemaps prefectures and N03 municipalities. Boundaries may differ from current administrative divisions.
+**Can I bring back entries from the previous Chizu?**
 
-The build generates 66 map files covering 17 Korean provinces and metropolitan areas with 250 subregions, and 47 Japanese prefectures with 1,902 subregions. Four unassigned Japanese areas without codes are excluded.
+Open the same site in your original browser and look for previous Chizu entries under **More**. Review them before importing and assign any places Chizu couldn’t identify.
+
+**Can I use the map offline?**
+
+Open the app and the maps you’ll need while online. Saved maps will be available offline. You can still add entries from the place list for areas you haven’t loaded.
+
+**Can I switch languages without changing countries?**
+
+Use the globe at the top to choose 한국어, 日本語 or English. Your selected country and original writing stay as they are.
+
+Korean boundaries date to 2018. Maps of both countries may differ from current administrative boundaries.
+
+---
+
+[Engineering notes and verification guide (Korean)](docs/DEVELOPMENT.md)
