@@ -1,3 +1,4 @@
+import { boundaryVersion } from './boundaries'
 import { t, entryCount, language } from './i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { geoMercator, geoPath } from 'd3-geo'
@@ -10,6 +11,7 @@ import styles from './Map.module.css'
 
 type Data = FeatureCollection<MultiPolygon>
 type Bounds = [number, number, number, number]
+type ControlBox = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
 const viewLabels: Record<string, [string, string]> = {
   본토: ['本土', 'Mainland'],
   '도쿄 23구': ['東京23区', 'Tokyo wards'],
@@ -59,7 +61,7 @@ const labelPositions: Record<string, [number, number]> = {
   '21': [129.07, 35.19],
   '22': [128.6, 35.82],
   '23': [126.58, 37.47],
-  '24': [126.84, 35.15],
+  '12': [126.95, 34.97],
   '25': [127.42, 36.31],
   '26': [129.18, 35.57],
   '29': [127.25, 36.57],
@@ -68,7 +70,6 @@ const labelPositions: Record<string, [number, number]> = {
   '33': [127.96, 36.83],
   '34': [126.73, 36.57],
   '35': [127.1, 35.72],
-  '36': [126.95, 34.83],
   '37': [128.9, 36.4],
   '38': [128.27, 35.33],
   '39': [126.55, 33.38],
@@ -78,9 +79,16 @@ const overrides: Record<string, [number, number]> = {
   '23': [-1, 0.09],
   '21': [1, 0.46],
   '26': [1, 0],
-  '24': [-1, 0],
   '25': [-1.98, 0.44],
   '29': [-2.15, -0.64],
+}
+// The western islands widen Incheon's bounds, leaving its urban districts tightly packed.
+const incheonOffsets: Record<string, [number, number]> = {
+  'KR-23510': [-1.6, -0.8],
+  'KR-23520': [1.25, -0.9],
+  'KR-23120': [0.7, -1.55],
+  'KR-23110': [-1.95, 0],
+  'KR-23100': [-0.55, 1.8],
 }
 const fill = { visit: '#FFE07A', stay: '#F7941D', pass: 'url(#hatch)' }
 function draw(data: Data, scope: string, bounds: Bounds | undefined, w: number, h: number) {
@@ -172,19 +180,42 @@ export function MapDrawing({
   const bounds = views[scope]?.[view || Object.keys(views[scope] ?? {})[0]]
   const viewId = scope + view
   const drawing = useRef<HTMLDivElement>(null)
+  const zoomBar = useRef<HTMLDivElement>(null)
+  const islandButton = useRef<HTMLButtonElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const behavior = useRef<ZoomBehavior<SVGSVGElement, unknown>>(null)
   const [pos, setPos] = useState(zoomIdentity)
-  const [{ width: w, height: h }, resize] = useState({ width: 0, height: 0 })
+  const [{ width: w, height: h, controls }, resize] = useState({
+    width: 0,
+    height: 0,
+    controls: [] as ControlBox[],
+  })
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => resize(entry.contentRect))
-    observer.observe(drawing.current!)
+    const canvas = drawing.current!
+    const tools = [zoomBar.current, islandButton.current].filter(
+      (el): el is HTMLDivElement | HTMLButtonElement => !!el
+    )
+    const observer = new ResizeObserver(() => {
+      const map = canvas.getBoundingClientRect()
+      const controls = tools.map((el) => {
+        const box = el.getBoundingClientRect()
+        return {
+          left: box.left - map.left,
+          right: box.right - map.left,
+          top: box.top - map.top,
+          bottom: box.bottom - map.top,
+        }
+      })
+      resize({ width: map.width, height: map.height, controls })
+    })
+    observer.observe(canvas)
+    tools.forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [])
+  }, [scope, error])
   useEffect(() => {
     const ac = new AbortController()
     setError(false)
-    fetch('/maps/' + scope + '.json', { signal: ac.signal })
+    fetch('/maps/' + boundaryVersion + '/' + scope + '.json', { signal: ac.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error()
         const result = await response.json()
@@ -400,12 +431,12 @@ export function MapDrawing({
                   />
                 ))}
             </g>
-            {mapLabels(paths, pos, scope, summary, selected, multi, hover, w, h, onSelect)}
+            {mapLabels(paths, pos, scope, summary, selected, multi, hover, w, h, controls, onSelect)}
           </svg>
         )}
       </div>
       {!error && (
-        <div className={styles.zoom}>
+        <div ref={zoomBar} className={styles.zoom}>
           <button
             aria-label={t('지도 확대', '拡大', 'Zoom in')}
             disabled={pos.k >= 32}
@@ -429,7 +460,11 @@ export function MapDrawing({
         </div>
       )}
       {scope === 'JP' && (
-        <button className={styles.okinawa} onClick={() => onSelect(byId.get('JP-47')!)}>
+        <button
+          ref={islandButton}
+          className={styles.okinawa}
+          onClick={() => onSelect(byId.get('JP-47')!)}
+        >
           {t('오키나와현', '沖縄県', 'Okinawa')}
         </button>
       )}
@@ -447,6 +482,7 @@ function mapLabels(
   hover: string | undefined,
   w: number,
   h: number,
+  controls: ControlBox[],
   onSelect: (r: Region) => void
 ) {
   const sizes: Array<[number, number, number]> = []
@@ -455,9 +491,9 @@ function mapLabels(
   const font = narrow ? 12 : kr ? 15 : 14
   const landmarks = new Set(['JP-01', 'JP-13', 'JP-27', 'JP-40', 'JP-04', 'JP-23', 'JP-34', 'JP-46'])
   const priority = (id: string) =>
-    id === hover
+    id === selected && !multi
       ? 4
-      : id === selected || multi?.has(id)
+      : id === hover || multi?.has(id)
         ? 3
         : summary.has(id)
           ? 2
@@ -474,21 +510,48 @@ function mapLabels(
           const active = r.id === hover || selectedHere
           const label = active ? r.name : r.short
           const half = label.length * font * (language === 'en' ? 0.296 : 0.47) + (active ? 13 : 3)
-          const shift = kr && pos.k < 1.75 ? overrides[r.id.slice(-2)] : null
+          const callout =
+            scope === 'KR-23' && pos.k < 1.75 && (narrow || area < font * half * 2.6)
+              ? incheonOffsets[r.id]
+              : null
+          const shift = kr && pos.k < 1.75 ? overrides[r.id.slice(-2)] : callout
           const offsetX = shift ? shift[0] * Math.min(68, w * 0.125, h * 0.118) : 0
           const offsetY = shift ? shift[1] * Math.min(44, h * 0.075) : 0
           if (px < 0 || py < 0 || px > w || py > h) return null
-          const x = Math.max(half + 3, Math.min(w - half - 3, px + offsetX))
-          const y = Math.max(selectedHere ? 45 : 17, Math.min(h - 17, py + offsetY))
+          let x = Math.max(half + 3, Math.min(w - half - 3, px + offsetX))
+          let y = Math.max(selectedHere ? 45 : 17, Math.min(h - 17, py + offsetY))
+          const collides = (cy: number) =>
+            sizes.some(
+              ([a, b, d]) =>
+                Math.abs(x - a) < half + d + 3 && Math.abs(cy - b) < (active ? 32 : font + 10)
+            )
+          // Moving keyboard focus must not place the next name over the selected pin.
+          if (active && !selectedHere && collides(y)) {
+            y =
+              [32, -32, 64, -64]
+                .map((dy) => y + dy)
+                .find((cy) => cy >= 17 && cy <= h - 17 && !collides(cy)) ?? y
+          }
+          for (const box of controls) {
+            if (
+              x + half < box.left ||
+              x - half > box.right ||
+              y + 17 < box.top ||
+              y - (selectedHere ? 45 : 17) > box.bottom
+            )
+              continue
+            x = box.left > w / 2 ? box.left - half - 4 : box.right + half + 4
+          }
           const kind = summary.get(r.id)?.kind
           const picked = multi?.has(r.id)
           const display =
             active ||
             ((kr ||
+              callout ||
               landmarks.has(r.id) ||
               r.id === 'JP-13421' ||
               area * pos.k ** 2 > font * half * 2.6) &&
-              !sizes.some(([a, b, d]) => Math.abs(x - a) < half + d + 3 && Math.abs(y - b) < font + 10))
+              !collides(y))
           if (display) sizes.push([x, y, half])
           if (selectedHere) sizes.push([x, y - 30, 15])
           if (picked)
@@ -500,7 +563,7 @@ function mapLabels(
             )
           return (
             <g key={r.id}>
-              {display && shift && (
+              {display && (shift || Math.abs(x - px) > 6 || Math.abs(y - py) > 6) && (
                 <>
                   <line x1={px} y1={py} x2={x} y2={y} stroke="#755632" strokeWidth="1.2" />
                   <circle cx={px} cy={py} r="2.6" fill="#543519" />
@@ -550,7 +613,8 @@ function mapLabels(
               )}
             </g>
           )
-        })}
+        })
+        .reverse()}
     </g>
   )
 }

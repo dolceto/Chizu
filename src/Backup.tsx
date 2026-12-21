@@ -1,5 +1,5 @@
 import { t, entryCount } from './i18n'
-import { categoryLabel } from './domain'
+import { categoryLabel, formerPlace } from './domain'
 import { InputError } from './data'
 import { useRef, useState } from 'react'
 import { MapPin, Download, FileUp, Database, ChevronRight, HardDrive, Check } from 'lucide-react'
@@ -155,7 +155,7 @@ export function Backup({
                       {regionTitle(v)} · {visitLabels[v.kind]} · {dateText(v.date)}
                     </b>
                     <small>
-                      {byId.get(v.regionId)?.path ?? v.unresolved} · {categoryLabel(v.category)}{' '}
+                      {byId.get(v.regionId)?.path ?? formerPlace(v)} · {categoryLabel(v.category)}{' '}
                       {v.address}
                     </small>
                     <p>{v.memo}</p>
@@ -229,7 +229,7 @@ export function Backup({
             <h3>{t('지역 확인 필요', '地域の確認が必要です', 'Review unknown places')}</h3>
             {pending.map((v) => (
               <button key={v.id} onClick={() => fix(v)}>
-                {v.title || v.unresolved} · {dateText(v.date)}
+                {[v.title, formerPlace(v), dateText(v.date)].filter(Boolean).join(' · ')}
                 <ChevronRight size={18} />
               </button>
             ))}
@@ -299,10 +299,26 @@ export function Backup({
           </p>
           <p>
             {t(
-              '한국은 2018년 경계, 일본은 Simplemaps 도도부현 및 N03 시구정촌 자료 기준입니다. 현재 행정구역과 다를 수 있습니다.',
-              '韓国は2018年、日本はSimplemapsとN03の境界データです。現行の行政区画と異なる場合があります。',
-              'Korea uses 2018 boundaries. Japan uses Simplemaps and N03. Boundaries may have changed.'
+              '한국은 2026년 10월 1일, 일본은 2026년 1월 1일 기준입니다. 여러 구로 나뉜 옛 지역의 기록은 ‘지역 확인 필요’에서 연결해 주세요.',
+              '韓国は2026年10月1日、日本は2026年1月1日時点の地図です。分割された地域の記録は「地域の確認が必要です」から選び直せます。',
+              'Boundaries as of October 1, 2026 in Korea and January 1, 2026 in Japan. For places split into several districts, use “Review unknown places” to choose a district.'
             )}
+          </p>
+          <p>
+            <span>{t('지도 원본과 이용 조건', '地図の出典と利用条件', 'Map sources and license')}</span>
+            <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">
+              SGIS · vuski/admdongkor
+            </a>
+            <a
+              href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              国土交通省 N03
+            </a>
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
           </p>
         </details>
       </div>

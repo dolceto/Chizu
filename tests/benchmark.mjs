@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
+import { boundaryVersion } from '../src/boundaries.ts'
 import { readFileSync, readdirSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import console from 'node:console'
 import { version } from 'node:process'
-import { indexShapes, parseLocations, classify } from '../src/spatial.ts'
+import { decodeShapes, indexShapes, parseLocations, classify } from '../src/spatial.ts'
 import { byId } from '../src/domain.ts'
 
-const load = (key) => JSON.parse(readFileSync('public/lookup/' + key + '.json', 'utf8'))
+const dir = 'public/lookup/' + boundaryVersion + '/'
+const load = (key) => decodeShapes(JSON.parse(readFileSync(dir + key + '.json', 'utf8')))
 // A separate ray-crossing implementation supplies non-boundary reference cases.
 function contains([x, y], ring) {
   let hit = false
@@ -30,12 +32,18 @@ function sampleInterior(shape) {
     .map((rings) => ({ rings, area: area(rings[0]) }))
     .sort((a, b) => b.area - a.area)
   for (const { rings } of parts) {
-    const xs = rings[0].map((x) => x[0]),
-      ys = rings[0].map((x) => x[1])
-    const left = Math.min(...xs),
-      bottom = Math.min(...ys),
-      width = Math.max(...xs) - left,
-      height = Math.max(...ys) - bottom
+    let left = Infinity,
+      bottom = Infinity,
+      right = -Infinity,
+      top = -Infinity
+    for (const [x, y] of rings[0]) {
+      left = Math.min(left, x)
+      bottom = Math.min(bottom, y)
+      right = Math.max(right, x)
+      top = Math.max(top, y)
+    }
+    const width = right - left,
+      height = top - bottom
     for (const n of [1, 5, 17, 51])
       for (let i = 0; i < n * n; i++) {
         const point = [
@@ -48,7 +56,7 @@ function sampleInterior(shape) {
   throw new Error(shape.id)
 }
 const cases = []
-for (const file of readdirSync('public/lookup')
+for (const file of readdirSync(dir)
   .filter((s) => s.endsWith('.json'))
   .sort()) {
   const shapes = load(file.slice(0, -5))
@@ -60,14 +68,13 @@ for (const file of readdirSync('public/lookup')
     cases.push(point)
   }
 }
-assert.equal(cases.length, 2152)
+assert.equal(cases.length, 2154)
 const all = await classify({ points: cases, invalid: 0 }, load)
-// Aisai and Kuwana overlap at the chosen interior sample in the checked-in N03 data.
-assert.equal(all.matches.length, 2151)
+assert.equal(all.matches.length, 2154)
 assert.ok(all.matches.every((m) => m.count === 1))
-assert.equal(all.ambiguous, 1)
+assert.equal(all.ambiguous, 0)
 assert.equal(all.unavailable + all.outside + all.invalid, 0)
-assert.ok(!all.matches.some((m) => m.regionId === 'JP-23232'))
+assert.ok(all.matches.some((m) => m.regionId === 'JP-23232'))
 let seed = 20261221
 function random() {
   seed = (1664525 * seed + 1013904223) >>> 0

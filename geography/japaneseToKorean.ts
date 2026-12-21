@@ -111,6 +111,7 @@ const MUNICIPALITY_NAMES_KO: Record<string, string> = {
   清水区: '시미즈구',
   // 하마마쓰시 구
   浜北区: '하마키타구',
+  浜名区: '하마나구',
   天竜区: '덴류구',
   // 나고야시 구
   千種区: '지쿠사구',

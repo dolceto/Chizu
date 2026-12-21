@@ -1,14 +1,16 @@
 import 'fake-indexeddb/auto'
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { boundaryVersion } from '../src/boundaries.ts'
 import { readFileSync } from 'node:fs'
 import { regions, searchRegions, byId, categoryLabel } from '../src/domain.ts'
 import { setLanguage, chooseLanguage } from '../src/i18n.ts'
-import { classify, indexShapes, parseLocations } from '../src/spatial.ts'
+import { classify, decodeShapes, indexShapes, parseLocations } from '../src/spatial.ts'
 import { saveLocations } from '../src/locations.ts'
 import { db, removeVisits } from '../src/data.ts'
 
-const load = (key) => JSON.parse(readFileSync('public/lookup/' + key + '.json', 'utf8'))
+const dir = 'public/lookup/' + boundaryVersion + '/'
+const load = (key) => decodeShapes(JSON.parse(readFileSync(dir + key + '.json', 'utf8')))
 after(() => db.delete())
 test('Language switching keeps IDs, mixed script search, options and user choices stable', () => {
   assert.equal(chooseLanguage(null, ['fr', 'ja-JP', 'en']), 'ja')
@@ -94,13 +96,41 @@ test('Real map shards group repeat points and account for every point even with 
   assert.equal(offline.outside, 1)
   assert.equal(offline.matches.length, 0)
 })
-test('Overlapping source polygons in Aichi and Mie are excluded regardless of lookup order', async () => {
+test('The 2026 N03 data resolves the former Aichi–Mie overlap to Kuwana', async () => {
   const point = [136.68135581618802, 35.1281336534554]
-  assert.equal(indexShapes(load('JP-23'))(point), 'JP-23232')
+  assert.equal(indexShapes(load('JP-23'))(point), '')
   assert.equal(indexShapes(load('JP-24'))(point), 'JP-24205')
   const result = await classify({ points: [point], invalid: 0 }, load)
-  assert.equal(result.ambiguous, 1)
-  assert.equal(result.matches.length, 0)
+  assert.equal(result.ambiguous, 0)
+  assert.deepEqual(result.matches, [{ regionId: 'JP-24205', count: 1 }])
+})
+test('Conflicting jurisdictions across two files are never assigned, even with a partial outage', async () => {
+  const point = [136.68135581618802, 35.1281336534554]
+  const overlap = (key) => [
+    {
+      id: key + '100',
+      polygons: [
+        [
+          [
+            [136, 35],
+            [137, 35],
+            [137, 36],
+            [136, 36],
+            [136, 35],
+          ],
+        ],
+      ],
+    },
+  ]
+  for (const missing of [null, 'JP-23', 'JP-24']) {
+    const result = await classify({ points: [point], invalid: 0 }, (key) => {
+      if (key === missing) throw new Error('offline')
+      return overlap(key)
+    })
+    assert.equal(result.ambiguous, missing ? 0 : 1)
+    assert.equal(result.unavailable, missing ? 1 : 0)
+    assert.equal(result.matches.length, 0)
+  }
 })
 test('Concurrent imports do not duplicate visits or store coordinates. Undo preserves existing entries.', async () => {
   const original = await saveLocations(['KR-11020'], 'visit', null)

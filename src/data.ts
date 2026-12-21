@@ -1,4 +1,6 @@
 import { t } from './i18n.ts'
+import { boundaryVersion } from './boundaries.ts'
+import changes from './regionChanges.json' with { type: 'json' }
 export class InputError extends Error {}
 import { Dexie, type EntityTable } from 'dexie'
 import { z } from 'zod'
@@ -6,6 +8,29 @@ import { byId, categories, normalize, regions, today, type Visit } from './domai
 
 export const db = new Dexie('ChizuAtlas') as Dexie & { visits: EntityTable<Visit, 'id'> }
 db.version(1).stores({ visits: 'id, regionId, date, batchId' })
+
+const moved = new Map(Object.entries(changes.moved))
+const split = new Map(Object.entries(changes.split))
+export const currentId = (id: string) => moved.get(id) ?? id
+
+function updateRegion(v: Visit): Visit {
+  const previous = split.get(v.regionId)?.[0]
+  if (previous && !v.unresolved) return { ...v, unresolved: previous }
+  const regionId = currentId(v.regionId)
+  return regionId === v.regionId ? v : { ...v, regionId }
+}
+
+db.version(2)
+  .stores({})
+  .upgrade((tx) =>
+    tx
+      .table('visits')
+      .toCollection()
+      .modify((v: Visit, ref) => {
+        const updated = updateRegion(v)
+        if (updated !== v) ref.value = updated
+      })
+  )
 
 const uid = z
   .string()
@@ -44,7 +69,7 @@ export function encode(visits: Visit[]) {
       format: 'Chizu',
       version: 1,
       exportedAt: new Date().toISOString(),
-      boundaries: 'KR-2018 / JP-Chizu-2026-01',
+      boundaries: boundaryVersion,
       visits,
     }),
     null,
@@ -61,7 +86,8 @@ export function decode(text: string): Visit[] {
         'The file contains duplicate entry IDs.'
       )
     )
-  return contents.visits.map((v) => {
+  return contents.visits.map((item) => {
+    const v = updateRegion(item)
     if (v.unresolved || (byId.get(v.regionId)?.parentId && (!v.date || v.date <= today()))) return v
     return {
       ...v,
@@ -194,11 +220,14 @@ export function migrate(list: unknown): Visit[] {
     .parse(list)
     .map((row) => {
       const country = row.country === 'japan' ? 'JP' : 'KR'
+      const formerGunwi =
+        ['경상북도', '경북'].includes(row.sido.trim()) && row.sigungu.trim() === '군위군'
       const matches = regions.filter(
         (r) =>
           r.country === country &&
           r.parentId &&
-          byId.get(r.parentId)?.aliases.split('|').map(normalize).includes(normalize(row.sido)) &&
+          (byId.get(r.parentId)?.aliases.split('|').map(normalize).includes(normalize(row.sido)) ||
+            (formerGunwi && r.id === 'KR-22520')) &&
           r.aliases.split('|').map(normalize).includes(normalize(row.sigungu))
       )
       const region = matches.length === 1 ? matches[0] : undefined

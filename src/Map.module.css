@@ -171,6 +171,9 @@
   padding-inline: 14px;
   border-radius: 12px;
 }
+.islands button {
+  min-width: 44px;
+}
 .drawing:has(.islands) {
   padding-top: 137px;
 }

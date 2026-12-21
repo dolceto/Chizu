@@ -1,3 +1,4 @@
+import { boundaryVersion } from './src/boundaries'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -32,21 +33,32 @@ export default defineConfig({
         })),
       },
       workbox: {
-        globPatterns: ['**/*.{css,js,html,svg,woff2,png}', 'maps/KR.json', 'maps/JP.json', 'sample.csv'],
+        globPatterns: [
+          '**/*.{css,js,html,svg,woff2,png}',
+          'maps/' + boundaryVersion + '/KR.json',
+          'maps/' + boundaryVersion + '/JP.json',
+          'sample.csv',
+        ],
         maximumFileSizeToCacheInBytes: 3000000,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            urlPattern: /\/lookup\/(?:KR|JP)-\d{2}\.json$/,
+            urlPattern: /\/lookup\/[^/]+\/(?:KR|JP)-\d{2}\.json$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'chizu-lookup-v1', cacheableResponse: { statuses: [200] } },
+            options: {
+              cacheName: 'chizu-lookup-' + boundaryVersion,
+              cacheableResponse: { statuses: [200] },
+            },
           },
           {
-            urlPattern: /\/maps\/(?:KR|JP)-\d{2}\.json$/,
+            urlPattern: /\/maps\/[^/]+\/(?:KR|JP)-\d{2}\.json$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'chizu-maps-2026-01-v1', cacheableResponse: { statuses: [200] } },
+            options: {
+              cacheName: 'chizu-maps-' + boundaryVersion,
+              cacheableResponse: { statuses: [200] },
+            },
           },
         ],
       },

@@ -1,4 +1,5 @@
 import { t, language } from './i18n.ts'
+import changes from './regionChanges.json' with { type: 'json' }
 export type Country = 'KR' | 'JP'
 export type Region = {
   id: string
@@ -66,7 +67,7 @@ const shortEnglish: Record<string, string> = {
   'KR-33': 'Chungbuk',
   'KR-34': 'Chungnam',
   'KR-35': 'Jeonbuk',
-  'KR-36': 'Jeonnam',
+  'KR-32': 'Gangwon',
   'KR-37': 'Gyeongbuk',
   'KR-38': 'Gyeongnam',
 }
@@ -82,6 +83,7 @@ export const regions: Region[] = catalog.map((r) => ({
     return p ? t(p.name + ' ' + r.name, p.ja + ' ' + r.ja, p.en + ' · ' + r.en) : this.name
   },
   get short() {
+    if (r.id === 'KR-12') return t(r.short, '全南光州', r.en)
     const en = / (?:Ward|City|Village|Town)(?: |$)/.test(r.en)
       ? r.en
       : (r.en
@@ -99,9 +101,14 @@ export const regions: Region[] = catalog.map((r) => ({
   },
 }))
 export const byId = new Map(regions.map((r) => [r.id, r]))
+const formerNames = new Map(Object.values(changes.split).map(([ko, ja, en]) => [ko, { ko, ja, en }]))
+export function formerPlace(v: Visit) {
+  const label = v.unresolved && formerNames.get(v.unresolved)
+  return label ? t(label.ko.slice(3), label.ja, label.en) : v.unresolved
+}
 export const regionTitle = (v: Visit) =>
   v.title ||
-  (byId.get(v.regionId)?.name ?? v.unresolved ?? t('지역 미확인', '地域不明', 'Unknown place')) +
+  (byId.get(v.regionId)?.name ?? formerPlace(v) ?? t('지역 미확인', '地域不明', 'Unknown place')) +
     ' ' +
     visitLabels[v.kind]
 export const normalize = (s: string) =>

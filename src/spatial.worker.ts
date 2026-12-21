@@ -1,4 +1,5 @@
-import { classify, parseLocations } from './spatial'
+import { boundaryVersion } from './boundaries'
+import { classify, parseLocations, decodeShapes } from './spatial'
 self.onmessage = async ({ data: file }: MessageEvent<File>) => {
   try {
     const input = parseLocations(
@@ -8,9 +9,9 @@ self.onmessage = async ({ data: file }: MessageEvent<File>) => {
     const result = await classify(
       input,
       async (key) => {
-        const response = await fetch('/lookup/' + key + '.json')
+        const response = await fetch('/lookup/' + boundaryVersion + '/' + key + '.json')
         if (!response.ok) throw new Error()
-        return response.json()
+        return decodeShapes(await response.json())
       },
       (percent) => self.postMessage({ percent })
     )

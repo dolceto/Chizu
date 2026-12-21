@@ -52,7 +52,11 @@ Open the app and the maps you’ll need while online. Saved maps will be availab
 
 Use the globe at the top to choose 한국어, 日本語 or English. Your selected country and original writing stay as they are.
 
-Korean boundaries date to 2018. Maps of both countries may differ from current administrative boundaries.
+**What happens to entries when district boundaries change?**
+
+Entries move automatically when an area merges or changes its parent region. Five former areas were split across districts, including Jung-gu and Seo-gu in Incheon, Bucheon, Hwaseong and Kita Ward in Hamamatsu. Go to **More** and open **Review unknown places** to pick the right district. Your dates and notes stay intact.
+
+The [Korean map](https://github.com/vuski/admdongkor/tree/3bc00489b76696db864bdbea4b19985cdfa8b403/ver20261001) covers 16 first-level regions and 256 local areas as of October 1, 2026. The [Japanese map](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html) covers 47 prefectures and 1,898 local areas as of January 1, 2026. Later boundary changes may not appear yet.
 
 ---
 

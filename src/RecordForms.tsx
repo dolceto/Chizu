@@ -1,5 +1,5 @@
 import { t, placeCount, entryCount, selectionCount } from './i18n'
-import { categoryLabel } from './domain'
+import { categoryLabel, formerPlace } from './domain'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import {
@@ -532,7 +532,7 @@ export function Editor({
 function Article({ visit: v }: { visit: Visit }) {
   return (
     <article className={s.article}>
-      <p>{byId.get(v.regionId)?.path ?? v.unresolved}</p>
+      <p>{byId.get(v.regionId)?.path ?? formerPlace(v)}</p>
       <h3>{regionTitle(v)}</h3>
       <div>
         <KindMark kind={v.kind} /> {visitLabels[v.kind]} · {dateText(v.date)}

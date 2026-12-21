@@ -1,4 +1,5 @@
 import { csvParseRows } from 'd3-dsv'
+import { feature } from 'topojson-client'
 import Flatbush from 'flatbush'
 import inside from 'point-in-polygon-hao'
 import coverage from './coverage.json' with { type: 'json' }
@@ -77,6 +78,16 @@ export function parseLocations(raw: string, csv: boolean) {
   }
   if (!points.length && !invalid) throw new SyntaxError()
   return { points, invalid }
+}
+
+export function decodeShapes(data: Parameters<typeof feature>[0]): Shape[] {
+  const collection = data.objects.data
+  if (collection?.type !== 'GeometryCollection') throw new SyntaxError()
+  return feature(data, collection).features.map(({ id, geometry }) => {
+    if (typeof id !== 'string' || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon'))
+      throw new SyntaxError()
+    return { id, polygons: geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates }
+  })
 }
 
 export function indexShapes(shapes: Shape[]) {

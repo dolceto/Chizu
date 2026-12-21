@@ -19,10 +19,11 @@ import { Journal } from './Journal'
 import { Collection } from './Collection'
 import { Backup } from './Backup'
 import { Chooser, Detail, Editor, Modal } from './RecordForms'
-import { db, removeVisits, storageError } from './data'
+import { currentId, db, removeVisits, storageError } from './data'
 import {
   byId,
   categoryLabel,
+  formerPlace,
   regions,
   emptyFilters,
   sortVisits,
@@ -50,11 +51,12 @@ const top = { parentId: '', selected: '' }
 function stored(country: Country): Position {
   try {
     const saved = JSON.parse(localStorage.getItem('atlas-' + country) ?? 'null')
-    const parent = byId.get(saved?.parentId)
+    const selected = byId.get(currentId(saved?.selected))
+    const parent = byId.get(selected?.parentId ?? currentId(saved?.parentId))
     if (parent && parent.country === country && !parent.parentId) {
       return {
         parentId: parent.id,
-        selected: byId.get(saved.selected)?.parentId === parent.id ? saved.selected : '',
+        selected: selected?.parentId === parent.id ? selected.id : '',
       }
     }
   } catch {
@@ -219,7 +221,10 @@ export function App() {
   }
   function start(items: Region[], old?: Visit) {
     setActive(old)
-    setEditCountry(items[0]?.country ?? (old?.unresolved?.startsWith('JP') ? 'JP' : country))
+    setEditCountry(
+      items[0]?.country ??
+        (old?.unresolved?.startsWith('JP') ? 'JP' : old?.unresolved?.startsWith('KR') ? 'KR' : country)
+    )
     setItems(items)
     show(items.length ? 'editor' : 'add')
   }
@@ -372,7 +377,7 @@ export function App() {
         <>
           {active?.unresolved && (
             <div className={s.repair}>
-              {t('지역 확인', '地域を確認', 'Review place')} · {active.title || active.unresolved}{' '}
+              {t('지역 확인', '地域を確認', 'Review place')} · {formerPlace(active)}{' '}
               <button onClick={() => setEditCountry(editCountry === 'KR' ? 'JP' : 'KR')}>
                 {editCountry === 'KR'
                   ? t('일본에서 찾기', '日本で探す', 'Search Japan')

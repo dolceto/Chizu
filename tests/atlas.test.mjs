@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import { boundaryVersion } from '../src/boundaries.ts'
 import { test, beforeEach, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -35,11 +36,12 @@ beforeEach(() => db.visits.clear())
 after(() => db.delete())
 
 test('Every selectable region has one map feature in its own layer, with valid polygon winding', () => {
-  const files = readdirSync('public/maps').filter((name) => name.endsWith('.json'))
-  assert.equal(files.length, 66)
+  const dir = 'public/maps/' + boundaryVersion + '/'
+  const files = readdirSync(dir).filter((name) => name.endsWith('.json'))
+  assert.equal(files.length, 65)
   const seen = new Set()
   for (const file of files) {
-    const { features } = JSON.parse(readFileSync('public/maps/' + file, 'utf8'))
+    const { features } = JSON.parse(readFileSync(dir + file, 'utf8'))
     for (const f of features) {
       const r = byId.get(f.id)
       assert.equal(file, (r.parentId ?? r.country) + '.json')
@@ -50,12 +52,12 @@ test('Every selectable region has one map feature in its own layer, with valid p
     }
   }
   assert.equal(seen.size, regions.length)
-  for (const [key, count] of Object.entries({ KR: 250, JP: 1902 })) {
+  for (const [key, count] of Object.entries({ KR: 256, JP: 1898 })) {
     assert.equal(regions.filter((r) => r.country === key && r.parentId).length, count)
   }
 })
 test('Same-name districts remain separate across Korea and Japan', () => {
-  assert.equal(searchRegions(regions, '중구').length, 6)
+  assert.equal(searchRegions(regions, '중구').length, 5)
   assert.equal(searchRegions(regions, '서울 중구')[0].id, jung)
   for (const word of ['시부야', '시부야구', '渋谷区', '東京都 渋谷区'])
     assert.equal(searchRegions(regions, word)[0].id, 'JP-13113')
